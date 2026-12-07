@@ -29,3 +29,5 @@ replay_pid*
 build/
 dist/
 nbproject/private/
+config.txt
+ai_log.txt
