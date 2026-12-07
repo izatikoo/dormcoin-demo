@@ -2,20 +2,54 @@ import javax.swing.*;
 import java.awt.*;
 
 // ASSUMPTION: FinanceSystem.getAdvice() returns a String (it calls AIAdvisor.getAdvice)
+//
+// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// white 50px card on cream, coral action pill, ink text on a white dense-data
+// surface (20px radius) inside a hairline-bordered scroll area.
 public class AdvisorPanel extends JPanel {
     private JTextArea output = new JTextArea(10, 40);
 
     public AdvisorPanel(FinanceSystem system) {
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(new BorderLayout());
+        setBackground(Theme.CREAM);
+
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(12, 12));
+        card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+
+        JLabel title = new JLabel("Financial Advisor");
+        title.setFont(Theme.fontMedium(30));
+        title.setForeground(Theme.INK);
+        header.add(title, BorderLayout.NORTH);
+        header.add(Theme.mutedLabel("Ask for advice based on your transactions", 15),
+                BorderLayout.SOUTH);
+        ((java.awt.BorderLayout) header.getLayout()).setVgap(8);
+        add(headerWrap(header), BorderLayout.NORTH);
 
         output.setEditable(false);
         output.setLineWrap(true);
         output.setWrapStyleWord(true);
+        output.setBackground(Theme.WHITE);
+        output.setForeground(Theme.INK);
+        output.setCaretColor(Theme.INK);
+        output.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JButton ask = new JButton("Get AI Advice");
-        add(ask, BorderLayout.NORTH);
-        add(new JScrollPane(output), BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(output);
+        scroll.setBorder(BorderFactory.createLineBorder(Theme.HAIRLINE));
+        scroll.getViewport().setBackground(Theme.WHITE);
+        card.add(scroll, BorderLayout.CENTER);
+
+        // coral pill is the action trigger
+        JButton ask = Theme.actionPill("Get AI Advice");
+        JPanel footer = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 12));
+        footer.setOpaque(false);
+        footer.add(ask);
+        card.add(footer, BorderLayout.SOUTH);
+
+        add(card, BorderLayout.CENTER);
 
         ask.addActionListener(e -> {
             output.setText("Thinking...");
@@ -35,5 +69,14 @@ public class AdvisorPanel extends JPanel {
                 });
             }).start();
         });
+    }
+
+    // keeps the header spacing tidy on the cream canvas
+    private JPanel headerWrap(JPanel header) {
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setOpaque(false);
+        wrap.setBorder(BorderFactory.createEmptyBorder(0, 0, 16, 0));
+        wrap.add(header, BorderLayout.CENTER);
+        return wrap;
     }
 }

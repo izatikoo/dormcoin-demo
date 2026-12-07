@@ -10,6 +10,10 @@
 //   - Logout calls financeSystem.logout() and returns to LoginFrame
 //   - exceptions are caught and shown with JOptionPane.showMessageDialog(...)
 //
+// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// floating white pill nav bar on the cream canvas, white KPI cards, ghost
+// pill buttons with single chromatic dots, flat surfaces, no shadows.
+//
 // Integration hooks: FinanceSystem does not store transactions yet, so this
 // frame pulls them from FileManager (which loads them from transactions.txt).
 // When the TransactionPanel teammate adds getTransactions()/getTransactionCount()
@@ -24,9 +28,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Font;
-import java.awt.GridLayout;
-import java.io.IOException;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 
 public class MainFrame extends JFrame {
 
@@ -41,14 +47,21 @@ public class MainFrame extends JFrame {
     // ---------- GUI components ----------
     private JLabel welcomeLabel;
     private JLabel roleLabel;
-    private JTextArea summaryArea;
+
+    // KPI card value labels, refreshed in refreshSummary()
+    private JLabel incomeValue;
+    private JLabel expenseValue;
+    private JLabel balanceValue;
+    private JLabel countValue;
 
     public MainFrame(FinanceSystem financeSystem, FileManager fileManager) {
         this.financeSystem = financeSystem;
         this.fileManager = fileManager;
 
+        Theme.init();
+
         setTitle("Personal Finance System - Main Menu");
-        setSize(560, 460);
+        setSize(760, 560);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);  // center on screen
         buildLayout();
@@ -64,38 +77,87 @@ public class MainFrame extends JFrame {
     }
 
     private void buildLayout() {
-        // ----- top: user info -----
-        JPanel topPanel = new JPanel(new GridLayout(2, 1));
+        // cream canvas as the page background
+        JPanel canvas = new JPanel(new BorderLayout());
+        canvas.setBackground(Theme.CREAM);
+        canvas.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+
+        // ----- top: floating white pill navigation bar -----
+        JPanel navPill = Theme.surface(Theme.WHITE, Theme.RADIUS_PILL, false);
+        navPill.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 8));
+        navPill.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+
+        // brand logo container + wordmark
+        JPanel logoBox = new JPanel() {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Theme.GREEN);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20);
+                g2.setColor(Theme.INK);
+                g2.fillOval(getWidth() / 2 - 5, getHeight() / 2 - 5, 10, 10);
+                g2.dispose();
+            }
+        };
+        logoBox.setPreferredSize(new java.awt.Dimension(40, 40));
+        logoBox.setOpaque(false);
+        navPill.add(logoBox);
+
+        JLabel brand = new JLabel("MindMarket");
+        brand.setFont(Theme.fontMedium(17));
+        brand.setForeground(Theme.INK);
+        navPill.add(brand);
+
+        // nav links as ghost pills, each with one chromatic dot
+        JButton transactionBtn = Theme.ghostPill("Transactions", Theme.BLUE);
+        JButton budgetBtn = Theme.ghostPill("Budgets", Theme.GREEN);
+        JButton goalBtn = Theme.ghostPill("Goals", Theme.YELLOW);
+        JButton advisorBtn = Theme.ghostPill("Advisor", Theme.CORAL);
+        navPill.add(transactionBtn);
+        navPill.add(budgetBtn);
+        navPill.add(goalBtn);
+        navPill.add(advisorBtn);
+
+        // Fresh Grass circular menu button before the CTA
+        navPill.add(Theme.circleButton(Theme.GREEN, Theme.INK, 40));
+
+        // main action: coral pill with a white dot
+        JButton logoutBtn = Theme.actionPill("Logout");
+        navPill.add(logoutBtn);
+
+        // ----- center: hero greeting + KPI cards -----
+        JPanel center = new JPanel(new GridBagLayout());
+        center.setBackground(Theme.CREAM);
+        center.setBorder(BorderFactory.createEmptyBorder(24, 24, 8, 24));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.insets = new Insets(0, 0, 16, 0);
+
         welcomeLabel = new JLabel();
-        welcomeLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        welcomeLabel.setFont(Theme.fontMedium(53));
+        welcomeLabel.setForeground(Theme.INK);
+        center.add(welcomeLabel, gbc);
+
+        gbc.gridy++;
         roleLabel = new JLabel();
-        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 5, 10));
-        topPanel.add(welcomeLabel);
-        topPanel.add(roleLabel);
+        roleLabel.setFont(Theme.font(18));
+        roleLabel.setForeground(Theme.STONE);
+        center.add(roleLabel, gbc);
 
-        // ----- middle: balance / summary -----
-        summaryArea = new JTextArea(6, 40);
-        summaryArea.setEditable(false);
-        summaryArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        summaryArea.setBorder(BorderFactory.createTitledBorder("Balance Summary"));
+        // KPI cards row: white 50px-radius cards on cream, no shadows
+        gbc.gridy++;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        gbc.insets = new Insets(24, 0, 0, 0);
+        center.add(buildKpiRow(), gbc);
 
-        // ----- bottom: navigation buttons -----
-        JPanel buttonPanel = new JPanel(new GridLayout(5, 1, 5, 5));
-        buttonPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
-
-        JButton transactionBtn = new JButton("Transactions");
-        JButton budgetBtn = new JButton("Budgets");
-        JButton goalBtn = new JButton("Goals");
-        JButton advisorBtn = new JButton("Advisor");
-        JButton logoutBtn = new JButton("Logout");
-
-        buttonPanel.add(transactionBtn);
-        buttonPanel.add(budgetBtn);
-        buttonPanel.add(goalBtn);
-        buttonPanel.add(advisorBtn);
-        buttonPanel.add(logoutBtn);
-
-        // wire the buttons to their handlers
+        // wire the buttons to their handlers (logic unchanged)
         transactionBtn.addActionListener(e -> openPanel("Transactions"));
         budgetBtn.addActionListener(e -> openPanel("Budgets"));
         goalBtn.addActionListener(e -> openPanel("Goals"));
@@ -103,9 +165,44 @@ public class MainFrame extends JFrame {
         logoutBtn.addActionListener(e -> doLogout());
 
         setLayout(new BorderLayout());
-        add(topPanel, BorderLayout.NORTH);
-        add(summaryArea, BorderLayout.CENTER);
-        add(buttonPanel, BorderLayout.EAST);
+        add(canvas, BorderLayout.CENTER);
+        canvas.add(navPill, BorderLayout.NORTH);
+        canvas.add(center, BorderLayout.CENTER);
+    }
+
+    // Builds the white KPI cards: Transactions / Income / Expense / Balance.
+    // Balance total uses the signature tight tracking at large scale.
+    private JPanel buildKpiRow() {
+        JPanel row = new JPanel(new java.awt.GridLayout(1, 4, 16, 0));
+        row.setOpaque(false);
+
+        incomeValue = kpiCard(row, "Total Income", Theme.GREEN);
+        expenseValue = kpiCard(row, "Total Expense", Theme.CORAL);
+        balanceValue = kpiCard(row, "Balance", Theme.BLUE);
+        countValue = kpiCard(row, "Transactions", Theme.YELLOW);
+        return row;
+    }
+
+    // One white rounded KPI card with a muted label and an oversized value.
+    private JLabel kpiCard(JPanel row, String title, Color dotColor) {
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
+        JLabel value = new JLabel("RM 0.00");
+        value.setFont(Theme.fontMedium(30));
+        value.setForeground(Theme.INK);
+
+        JPanel header = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        header.setOpaque(false);
+        header.add(new JLabel(Theme.circleIcon(dotColor, 10)));
+        JLabel titleLabel = Theme.mutedLabel(title, 15);
+        header.add(titleLabel);
+
+        card.add(header, BorderLayout.NORTH);
+        card.add(value, BorderLayout.CENTER);
+        row.add(card);
+        return value;
     }
 
     // Fills in the welcome message, role details and balance summary.
@@ -151,11 +248,11 @@ public class MainFrame extends JFrame {
         }
         double balance = totalIncome - totalExpense;
 
-        summaryArea.setText(
-                "Transactions: " + mine + "\n"
-                + "Total Income : RM " + String.format("%.2f", totalIncome) + "\n"
-                + "Total Expense: RM " + String.format("%.2f", totalExpense) + "\n"
-                + "Balance      : RM " + String.format("%.2f", balance));
+        // same data, now shown as KPI card values on white cards
+        incomeValue.setText("RM " + String.format("%.2f", totalIncome));
+        expenseValue.setText("RM " + String.format("%.2f", totalExpense));
+        balanceValue.setText("RM " + String.format("%.2f", balance));
+        countValue.setText(String.valueOf(mine));
 
         // Hook for teammates: when FinanceSystem gains budget/goal getters
         // (e.g. financeSystem.getBudgetsFor(username)), display them here too.
@@ -206,10 +303,14 @@ public class MainFrame extends JFrame {
 
     // Simple placeholder transaction list until TransactionPanel is ready.
     // Uses describe() polymorphically on Income and Expense objects.
+    // Rendered as a white 20px-radius dense-data surface (readable rows).
     private void showTransactionsSimple() {
         javax.swing.JTextArea area = new javax.swing.JTextArea(15, 45);
         area.setEditable(false);
-        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        area.setFont(Theme.font(14));
+        area.setBackground(Theme.WHITE);
+        area.setForeground(Theme.INK);
+        area.setLineWrap(false);
 
         Transaction[] all = fileManager.getTransactions();
         int count = fileManager.getTransactionCount();
@@ -224,7 +325,13 @@ public class MainFrame extends JFrame {
             sb.append("No transactions yet.");
         }
         area.setText(sb.toString());
-        JOptionPane.showMessageDialog(this, new javax.swing.JScrollPane(area),
+
+        JPanel holder = Theme.surface(Theme.WHITE, Theme.RADIUS_SMALL, true);
+        holder.setLayout(new BorderLayout());
+        holder.setBorder(BorderFactory.createEmptyBorder(21, 21, 21, 21));
+        holder.add(new javax.swing.JScrollPane(area), BorderLayout.CENTER);
+
+        JOptionPane.showMessageDialog(this, holder,
                 "My Transactions", JOptionPane.PLAIN_MESSAGE);
     }
 

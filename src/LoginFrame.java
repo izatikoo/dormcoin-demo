@@ -2,6 +2,10 @@
 // Simple placeholder login window. Opens first, and MainFrame.logout()
 // returns here. The login/register logic is fully wired to FinanceSystem,
 // so the member who owns this screen only needs to improve the design.
+//
+// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// cream canvas, white card surface, sandstone inputs, pill buttons with
+// chromatic action dots.
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -10,8 +14,10 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
-import java.awt.GridLayout;
-import java.io.IOException;
+import java.awt.BorderLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 
 public class LoginFrame extends JFrame {
 
@@ -25,26 +31,93 @@ public class LoginFrame extends JFrame {
         this.financeSystem = financeSystem;
         this.fileManager = fileManager;
 
+        Theme.init();
+
         setTitle("Personal Finance System - Login");
-        setSize(360, 200);
+        setSize(460, 480);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 8, 8));
-        panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        panel.add(new JLabel("Username:"));
-        panel.add(usernameField);
-        panel.add(new JLabel("Password:"));
-        panel.add(passwordField);
+        // cream canvas is the page background
+        JPanel canvas = new JPanel(new GridBagLayout());
+        canvas.setBackground(Theme.CREAM);
+        canvas.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        JButton loginBtn = new JButton("Login");
-        JButton registerBtn = new JButton("Register (Student)");
-        panel.add(loginBtn);
-        panel.add(registerBtn);
+        // white rounded card floats on the cream canvas (no shadow)
+        JPanel card = Theme.card();
+        card.setLayout(new GridBagLayout());
+        card.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 30, 30));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(0, 0, 20, 0);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        // oversized display-style heading, tight tracking
+        JLabel title = new JLabel("Welcome back");
+        title.setFont(Theme.fontMedium(30));
+        title.setForeground(Theme.INK);
+        card.add(title, gbc);
+
+        gbc.gridy++;
+        JLabel subtitle = Theme.mutedLabel("Log in to your finance dashboard", 15);
+        gbc.insets = new Insets(0, 0, 24, 0);
+        card.add(subtitle, gbc);
+
+        gbc.gridwidth = 1;
+        gbc.insets = new Insets(0, 0, 8, 8);
+        gbc.gridy++;
+        JLabel userLabel = Theme.mutedLabel("Username", 15);
+        card.add(userLabel, gbc);
+
+        gbc.gridx = 1;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        Theme.styleInput(usernameField);
+        card.add(usernameField, gbc);
+
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.insets = new Insets(8, 0, 8, 8);
+        JLabel passLabel = Theme.mutedLabel("Password", 15);
+        card.add(passLabel, gbc);
+
+        gbc.gridx = 1;
+        gbc.insets = new Insets(8, 0, 8, 0);
+        Theme.styleInput(passwordField);
+        card.add(passwordField, gbc);
+
+        // actions: coral pill is the main action, ghost pill is secondary
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(20, 0, 8, 0);
+        JPanel buttonRow = new JPanel(new GridBagLayout());
+        buttonRow.setOpaque(false);
+        JButton loginBtn = Theme.actionPill("Login");
+        JButton registerBtn = Theme.ghostPill("Register (Student)", Theme.GREEN);
+        GridBagConstraints btnGbc = new GridBagConstraints();
+        btnGbc.gridx = 0;
+        btnGbc.weightx = 1;
+        btnGbc.fill = GridBagConstraints.HORIZONTAL;
+        buttonRow.add(loginBtn, btnGbc);
+        btnGbc.gridx = 1;
+        btnGbc.insets = new Insets(0, 8, 0, 0);
+        buttonRow.add(registerBtn, btnGbc);
+        card.add(buttonRow, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(16, 0, 0, 0);
+        card.add(Theme.mutedLabel("Personal Finance System", 13), gbc);
+
+        GridBagConstraints canvasGbc = new GridBagConstraints();
+        canvasGbc.fill = GridBagConstraints.HORIZONTAL;
+        canvas.add(card, canvasGbc);
+        add(canvas, BorderLayout.CENTER);
 
         loginBtn.addActionListener(e -> doLogin());
         registerBtn.addActionListener(e -> doRegister());
-        add(panel);
     }
 
     private void doLogin() {
@@ -65,6 +138,10 @@ public class LoginFrame extends JFrame {
         JTextField username = new JTextField();
         JPasswordField password = new JPasswordField();
         JTextField matricNo = new JTextField();
+        Theme.styleInput(fullName);
+        Theme.styleInput(username);
+        Theme.styleInput(password);
+        Theme.styleInput(matricNo);
         Object[] fields = {
             "Full name:", fullName,
             "Username:", username,
