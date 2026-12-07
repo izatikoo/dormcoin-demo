@@ -1,7 +1,8 @@
+import java.io.IOException;
+
 public class FinanceSystem {
 
     private static final int INITIAL_CAPACITY = 50;
-
     private User[] users;
     private int userCount;
     private User currentUser;      // null when nobody is logged in
@@ -170,6 +171,133 @@ public class FinanceSystem {
             } catch (NumberFormatException e) {
                 // ignore ids that don't follow the pattern
             }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    //  Bridge methods for the panels (BudgetPanel, GoalPanel, AdvisorPanel).
+    //  These store data in plain arrays (no collections) and use the
+    //  Budget / SavingsGoal / AIAdvisor classes from the other members.
+    // ------------------------------------------------------------------
+
+    private Budget[] budgets;              // plain array of budgets
+    private int budgetCount;
+    private SavingsGoal[] goals;           // plain array of savings goals
+    private int goalCount;
+    private FileManager fileManager;       // used for AI advisor + saving files
+    private AIAdvisor advisor = new AIAdvisor();
+
+    // Sets (or replaces) the budget limit for one category of the current user.
+    public void setBudget(String category, double limit) {
+        String username = currentUser.getUsername();
+        for (int i = 0; i < budgetCount; i++) {
+            if (budgets[i].getUsername().equalsIgnoreCase(username)
+                    && budgets[i].getCategory().equalsIgnoreCase(category)) {
+                budgets[i] = new Budget(username, category, limit);  // replace
+                saveDataQuietly();
+                return;
+            }
+        }
+        if (budgets == null) budgets = new Budget[50];
+        if (budgetCount == budgets.length) {
+            Budget[] bigger = new Budget[budgets.length * 2];
+            for (int i = 0; i < budgetCount; i++) bigger[i] = budgets[i];
+            budgets = bigger;
+        }
+        budgets[budgetCount] = new Budget(username, category, limit);
+        budgetCount++;
+        saveDataQuietly();
+    }
+
+    // Sets (or replaces) the savings goal of the current user.
+    // Throws InvalidGoalException when the target is not a positive number.
+    public void setSavingsGoal(double target, String month) throws InvalidGoalException {
+        String username = currentUser.getUsername();
+        for (int i = 0; i < goalCount; i++) {
+            if (goals[i].getMonth().equalsIgnoreCase(month)) {
+                goals[i] = new SavingsGoal(username, target, month);  // replace
+                saveDataQuietly();
+                return;
+            }
+        }
+        if (goals == null) goals = new SavingsGoal[50];
+        if (goalCount == goals.length) {
+            SavingsGoal[] bigger = new SavingsGoal[goals.length * 2];
+            for (int i = 0; i < goalCount; i++) bigger[i] = goals[i];
+            goals = bigger;
+        }
+        goals[goalCount] = new SavingsGoal(username, target, month);
+        goalCount++;
+        saveDataQuietly();
+    }
+
+    // Returns AI advice text built from the current user's transactions
+    // (uses AIAdvisor polymorphically over Income/Expense).
+    public String getAdvice() {
+        if (fileManager == null) {
+            fileManager = new FileManager();
+            try {
+                fileManager.loadTransactions();
+            } catch (Exception e) {
+                return "Could not load transactions: " + e.getMessage();
+            }
+        }
+        Transaction[] all = fileManager.getTransactions();
+        int count = fileManager.getTransactionCount();
+        String username = currentUser.getUsername();
+
+        // keep only this user's transactions in a plain array
+        Transaction[] mine = new Transaction[count];
+        int mineCount = 0;
+        for (int i = 0; i < count; i++) {
+            if (all[i].getUsername().equalsIgnoreCase(username)) {
+                mine[mineCount] = all[i];
+                mineCount++;
+            }
+        }
+
+        double balance = 0;
+        for (int i = 0; i < mineCount; i++) {
+            balance += mine[i].getSignedAmount();  // polymorphic
+        }
+        double goal = 0;
+        for (int i = 0; i < goalCount; i++) {
+            if (goals[i].getUsername().equalsIgnoreCase(username)) {
+                goal = goals[i].getTargetAmount();
+            }
+        }
+        return advisor.getAdvice(mine, mineCount, balance, goal, 30, 0);
+    }
+
+    // Lets a launcher wire the shared FileManager (for MainFrame + getAdvice)
+    public void setFileManager(FileManager fileManager) {
+        this.fileManager = fileManager;
+    }
+
+    // Saves users quietly (used by LoginFrame after registering)
+    public void saveUsersQuietly() {
+        if (fileManager == null) {
+            return;
+        }
+        try {
+            fileManager.saveUsers(this);
+        } catch (IOException e) {
+            // ignored on purpose: GUI keeps working without the file
+        }
+    }
+
+    // Saves users/budgets/goals quietly - file problems must not crash the GUI
+    private void saveDataQuietly() {
+        if (fileManager == null) {
+            return;
+        }
+        try {
+            fileManager.saveUsers(this);
+            fileManager.saveBudgets(fileManager.getBudgetUsernames(),
+                    fileManager.getBudgetCategories(), fileManager.getBudgetLimits(),
+                    fileManager.getBudgetCount());
+        } catch (IOException e) {
+            // ignored on purpose: GUI keeps working without the file
         }
     }
 }

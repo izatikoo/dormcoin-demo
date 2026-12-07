@@ -34,7 +34,6 @@ public class MainFrame extends JFrame {
     private FileManager fileManager;
 
     // panels made by the other members; created lazily if not injected
-    private TransactionPanel transactionPanel;
     private BudgetPanel budgetPanel;
     private GoalPanel goalPanel;
     private AdvisorPanel advisorPanel;
@@ -57,9 +56,8 @@ public class MainFrame extends JFrame {
     }
 
     // Lets teammates pass in their own panels if they want
-    public void setPanels(TransactionPanel transactionPanel, BudgetPanel budgetPanel,
+    public void setPanels(BudgetPanel budgetPanel,
                           GoalPanel goalPanel, AdvisorPanel advisorPanel) {
-        this.transactionPanel = transactionPanel;
         this.budgetPanel = budgetPanel;
         this.goalPanel = goalPanel;
         this.advisorPanel = advisorPanel;
@@ -171,33 +169,29 @@ public class MainFrame extends JFrame {
         try {
             switch (which) {
                 case "Transactions":
-                    if (transactionPanel == null) {
-                        transactionPanel = new TransactionPanel(
-                                financeSystem, fileManager, financeSystem.getCurrentUser());
-                    }
-                    showPanel(transactionPanel, "My Transactions");
+                    // TransactionPanel is still being built by a teammate.
+                    // For now, show the transaction list in a simple text view
+                    // using the polymorphic describe() method.
+                    showTransactionsSimple();
                     break;
 
                 case "Budgets":
                     if (budgetPanel == null) {
-                        budgetPanel = new BudgetPanel(
-                                financeSystem, fileManager, financeSystem.getCurrentUser());
+                        budgetPanel = new BudgetPanel(financeSystem);
                     }
                     showPanel(budgetPanel, "My Budgets");
                     break;
 
                 case "Goals":
                     if (goalPanel == null) {
-                        goalPanel = new GoalPanel(
-                                financeSystem, fileManager, financeSystem.getCurrentUser());
+                        goalPanel = new GoalPanel(financeSystem);
                     }
                     showPanel(goalPanel, "My Savings Goals");
                     break;
 
                 case "Advisor":
                     if (advisorPanel == null) {
-                        advisorPanel = new AdvisorPanel(
-                                financeSystem, fileManager, financeSystem.getCurrentUser());
+                        advisorPanel = new AdvisorPanel(financeSystem);
                     }
                     showPanel(advisorPanel, "Financial Advisor");
                     break;
@@ -208,6 +202,30 @@ public class MainFrame extends JFrame {
                     "Could not open " + which + ": " + e.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    // Simple placeholder transaction list until TransactionPanel is ready.
+    // Uses describe() polymorphically on Income and Expense objects.
+    private void showTransactionsSimple() {
+        javax.swing.JTextArea area = new javax.swing.JTextArea(15, 45);
+        area.setEditable(false);
+        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
+
+        Transaction[] all = fileManager.getTransactions();
+        int count = fileManager.getTransactionCount();
+        String username = financeSystem.getCurrentUser().getUsername();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            if (all[i].getUsername().equalsIgnoreCase(username)) {
+                sb.append(all[i].describe()).append("\n");
+            }
+        }
+        if (sb.length() == 0) {
+            sb.append("No transactions yet.");
+        }
+        area.setText(sb.toString());
+        JOptionPane.showMessageDialog(this, new javax.swing.JScrollPane(area),
+                "My Transactions", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void showPanel(javax.swing.JComponent panel, String title) {
