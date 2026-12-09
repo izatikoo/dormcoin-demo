@@ -12,6 +12,7 @@ public class AdvisorPanel extends JPanel {
     public AdvisorPanel(FinanceSystem system) {
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
+        setMinimumSize(new Dimension(680, 560));   // roomy, never clips
 
         JPanel card = Theme.card();
         card.setLayout(new BorderLayout(12, 12));

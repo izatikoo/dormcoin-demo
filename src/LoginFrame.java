@@ -15,6 +15,12 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.BasicStroke;
+import java.awt.RenderingHints;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -38,16 +44,63 @@ public class LoginFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);  // window centered on screen
 
-        // cream canvas is the page background
-        JPanel canvas = new JPanel(new GridBagLayout());
+        // cream canvas with soft decorative gradient circles + arc strokes
+        JPanel canvas = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth(), h = getHeight();
+
+                // large translucent gradient circles in corners/edges
+                // (logo palette, 15-25% alpha)
+                paintGlow(g2, -120, -120, 380, Theme.SKY, 60);       // top-left
+                paintGlow(g2, w - 260, -140, 420, Theme.GOLD, 55);   // top-right
+                paintGlow(g2, -150, h - 260, 400, Theme.MINT, 50);   // bottom-left
+                paintGlow(g2, w - 220, h - 240, 380, Theme.CORAL, 55); // bottom-right
+                paintGlow(g2, w / 2 - 130, h - 170, 300, Theme.SKY, 40); // bottom-center
+
+                // subtle curved arc strokes framing the card area
+                g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND));
+                g2.setColor(new Color(Theme.SKY.getRed(), Theme.SKY.getGreen(),
+                        Theme.SKY.getBlue(), 60));
+                g2.drawArc(40, 30, w - 80, h - 60, 110, 65);
+                g2.setColor(new Color(Theme.CORAL.getRed(), Theme.CORAL.getGreen(),
+                        Theme.CORAL.getBlue(), 55));
+                g2.drawArc(60, 50, w - 120, h - 100, 290, 55);
+                g2.setColor(new Color(Theme.GOLD.getRed(), Theme.GOLD.getGreen(),
+                        Theme.GOLD.getBlue(), 60));
+                g2.drawArc(-60, h / 2 - 60, w + 120, 220, 180, 80);
+
+                g2.dispose();
+            }
+
+            // one soft radial-gradient circle with limited alpha
+            private void paintGlow(Graphics2D g2, int x, int y,
+                                   int d, Color base, int alpha) {
+                g2.setPaint(new RadialGradientPaint(
+                        new java.awt.geom.Point2D.Float(x + d / 2f, y + d / 2f),
+                        d / 2f,
+                        new float[]{0f, 1f},
+                        new Color[]{
+                            new Color(base.getRed(), base.getGreen(),
+                                    base.getBlue(), alpha),
+                            new Color(base.getRed(), base.getGreen(),
+                                    base.getBlue(), 0)}));
+                g2.fillOval(x, y, d, d);
+            }
+        };
         canvas.setBackground(Theme.CREAM);
         canvas.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
         // white rounded card floats on the cream canvas (no shadow)
         JPanel card = Theme.card();
         card.setLayout(new GridBagLayout());
-        card.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 30, 30));
-        card.setPreferredSize(new java.awt.Dimension(520, 380));
+        card.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 40, 30));
+        card.setPreferredSize(new java.awt.Dimension(520, 470));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;

@@ -68,8 +68,8 @@ public class MainFrame extends JFrame {
         Theme.init();
 
         setTitle("Personal Finance System - Main Menu");
-        setSize(1100, 780);                       // roomy default
-        setMinimumSize(new java.awt.Dimension(1050, 720));  // never clip
+        setSize(1160, 800);                       // roomy default
+        setMinimumSize(new java.awt.Dimension(1120, 740));  // never clip
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);  // center on screen
         buildLayout();
@@ -139,7 +139,7 @@ public class MainFrame extends JFrame {
         // ----- center: hero greeting + KPI cards -----
         JPanel center = new JPanel(new GridBagLayout());
         center.setBackground(Theme.CREAM);
-        center.setBorder(BorderFactory.createEmptyBorder(24, 24, 8, 24));
+        center.setBorder(BorderFactory.createEmptyBorder(24, 32, 8, 32));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -537,7 +537,8 @@ public class MainFrame extends JFrame {
         dialog.setLayout(new BorderLayout());
         dialog.setBackground(Theme.CREAM);
         dialog.add(panel, BorderLayout.CENTER);
-        dialog.setSize(720, 620);
+        dialog.setSize(760, 660);
+        dialog.setMinimumSize(new java.awt.Dimension(720, 600));
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
         // refresh the panel's data now that it is visible

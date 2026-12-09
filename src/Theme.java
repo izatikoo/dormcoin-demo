@@ -109,39 +109,50 @@ public final class Theme {
         return display.deriveFont(Font.BOLD, (float) size);
     }
 
-    // Loads dormcoin_logo.png and scales it smoothly to the wanted size.
-    // Looks next to the project root AND inside src/, because the app can
-    // be started from either folder. Falls back to a drawn coin icon.
-    public static Icon loadLogo(int size) {
-        String[] candidates = { "dormcoin_logo.png", "src/dormcoin_logo.png" };
+    // Loads the DormCoin logo (Image.jpeg) scaled smoothly, keeping its
+    // aspect ratio so nothing is cropped or stretched. Checks the project
+    // root AND src/ so it loads regardless of working directory.
+    // Falls back to a drawn coin if the file is missing.
+    public static Icon loadLogo(int height) {
+        // app can be started from the project root OR from src/
+        String[] candidates = { "Image.jpeg", "src/Image.jpeg", "../Image.jpeg",
+                "dormcoin_logo.png", "src/dormcoin_logo.png", "../dormcoin_logo.png" };
         for (String path : candidates) {
             File f = new File(path);
             if (f.exists()) {
-                ImageIcon raw = new ImageIcon(path);
-                Image scaled = raw.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
-                return new ImageIcon(scaled);
+                ImageIcon raw = new ImageIcon(f.getAbsolutePath());
+                if (raw.getIconWidth() > 0) {
+                    // preserve aspect ratio: scale by height
+                    int w = raw.getIconWidth(), h = raw.getIconHeight();
+                    int scaledW = Math.max(1, Math.round((float) w * height / h));
+                    Image scaled = raw.getImage().getScaledInstance(
+                            scaledW, height, Image.SCALE_SMOOTH);
+                    return new ImageIcon(scaled);
+                }
             }
         }
         // fallback: a drawn DormCoin coin (warm gold circle, navy D)
         return new Icon() {
-            public int getIconWidth() { return size; }
-            public int getIconHeight() { return size; }
+            public int getIconWidth() { return height; }
+            public int getIconHeight() { return height; }
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(GOLD);
-                g2.fillOval(x, y, size, size);
+                g2.fillOval(x, y, height, height);
                 g2.setColor(new Color(0xE0A928));  // darker gold rim
-                g2.fillOval(x + size / 8, y + size / 8, size * 3 / 4, size * 3 / 4);
+                g2.fillOval(x + height / 8, y + height / 8,
+                        height * 3 / 4, height * 3 / 4);
                 g2.setColor(GOLD);
-                g2.fillOval(x + size / 5, y + size / 5, size * 3 / 5, size * 3 / 5);
+                g2.fillOval(x + height / 5, y + height / 5,
+                        height * 3 / 5, height * 3 / 5);
                 g2.setColor(INK);
-                g2.setFont(fontDisplay((int) (size * 0.45)));
+                g2.setFont(fontDisplay((int) (height * 0.45)));
                 FontMetrics fm = g2.getFontMetrics();
                 String d = "D";
-                g2.drawString(d, x + (size - fm.stringWidth(d)) / 2,
-                        y + (size + fm.getAscent() - fm.getDescent()) / 2);
+                g2.drawString(d, x + (height - fm.stringWidth(d)) / 2,
+                        y + (height + fm.getAscent() - fm.getDescent()) / 2);
                 g2.dispose();
             }
         };

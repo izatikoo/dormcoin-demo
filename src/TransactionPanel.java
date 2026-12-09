@@ -87,14 +87,18 @@ public class TransactionPanel extends JPanel {
     }
 
     // ---------- form card ----------
-    // Clean 4-column grid: each label sits directly above its own input.
+    // Clean 4-column grid with generous padding so no field clips.
+    // Each label sits directly above its own input.
     //   Row 1: Type | Category | Date | Amount
     //   Row 2: Note (wide) ... + coral Add Transaction button
     private JPanel buildFormCard() {
         JPanel card = Theme.card();
         card.setLayout(new GridBagLayout());
+        card.setBorder(BorderFactory.createCompoundBorder(
+                card.getBorder(),
+                BorderFactory.createEmptyBorder(8, 14, 12, 14)));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 10, 6, 10);
+        gbc.insets = new Insets(6, 12, 6, 12);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 1.0;
 

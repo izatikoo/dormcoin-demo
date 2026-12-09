@@ -23,6 +23,7 @@ public class GoalPanel extends JPanel {
         this.system = system;
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
+        setMinimumSize(new Dimension(640, 520));   // roomy, never clips
 
         // ----- form card -----
         JPanel card = Theme.card();
