@@ -174,8 +174,16 @@ public class AIAdvisor {
                 s.append("TIP 2 - Your goal of RM ").append(String.format("%.2f", goal));
                 s.append(" needs more income this month - consider Allowance / Salary top-ups.\n");
             }
-            s.append("TIP 3 - You need about ").append(monthsNeeded(goal, monthlySaving));
-            s.append(" more month(s) of saving to reach it.\n");
+            s.append("TIP 3 - ");
+            if (monthlySaving > 0) {
+                s.append("At RM ").append(String.format("%.2f", monthlySaving));
+                s.append(" saved per month, you need about ");
+                s.append(monthsNeeded(goal, monthlySaving));
+                s.append(" more month(s) to reach it.\n");
+            } else {
+                s.append("You are not saving anything yet - start by putting ");
+                s.append("aside 10% of every RM you receive.\n");
+            }
         } else {
             s.append("TIP 2 - No savings goal set yet. Aim to save 20% of your income ");
             s.append("(RM ").append(String.format("%.2f", Math.max(0, balance) * 0.2));

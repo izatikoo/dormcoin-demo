@@ -440,68 +440,76 @@ public class BreakdownPanel extends JPanel {
                 return;
             }
 
-            // donut geometry: centered, leaving room for the badges
-            int size = Math.min(w, h) - 70;
-            int x = (w - size) / 2;
-            int y = (h - size) / 2;
-            int thickness = size / 3;
-            int badgeR = size / 9;          // emoji badge radius
-            double start = 90;              // start at 12 o'clock, clockwise
+            // ----- geometry: ring fills the card with padding, badges fit
+            // ON the ring stroke, never bigger than the hole -----
+            int pad = 46;                       // room for badges on the ring
+            int outer = Math.min(w, h) - pad * 2;
+            outer = Math.max(120, outer);       // sane minimum
+            int cx = w / 2, cy = h / 2;         // ring center = card center
+            int thickness = outer / 4;          // donut ring thickness
+            int innerR = outer / 2 - thickness; // hole radius
+            int badgeR = Math.min(thickness / 2 - 4, innerR / 2);
+            badgeR = Math.max(12, badgeR);
 
+            double start = 90;                  // 12 o'clock, clockwise
             for (int i = 0; i < activeNames.length; i++) {
-                double sweep = -360.0 * activeTotals[i] / grandTotal;  // clockwise
-                Color color = Theme.categoryColor(activeNames[i]);
+                double sweep = -360.0 * activeTotals[i] / grandTotal;
 
-                // donut slice as a filled arc ring (donut = thick stroke)
-                g2.setColor(color);
+                // ring slice: thick-stroked arc centered on (cx, cy)
+                g2.setColor(Theme.categoryColor(activeNames[i]));
                 g2.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT,
                         BasicStroke.JOIN_BEVEL));
-                double mid = start + sweep / 2;
-                // draw the arc slightly inside so the stroke forms the ring
-                int ringSize = size - thickness;
-                int ringXY = (getWidth() - ringSize) / 2;
-                g2.draw(new Arc2D.Double(ringXY, ringXY, ringSize, ringSize,
-                        start, sweep, Arc2D.OPEN));
+                float rMid = outer / 2.0f - thickness / 2.0f; // stroke centerline
+                g2.draw(new Arc2D.Double(cx - rMid, cy - rMid,
+                        rMid * 2, rMid * 2, start, sweep, Arc2D.OPEN));
                 start += sweep;
-
-                // white circular emoji badge at the middle angle of the slice
-                double badgeAngle = Math.toRadians(mid);
-                double cx = getWidth() / 2.0
-                        + (size / 2.0 - thickness / 2.0) * Math.cos(badgeAngle);
-                double cy = getHeight() / 2.0
-                        - (size / 2.0 - thickness / 2.0) * Math.sin(badgeAngle);
-
-                g2.setColor(Color.WHITE);
-                g2.fillOval((int) cx - badgeR, (int) cy - badgeR,
-                        badgeR * 2, badgeR * 2);
-                g2.setColor(Theme.HAIRLINE);
-                g2.drawOval((int) cx - badgeR, (int) cy - badgeR,
-                        badgeR * 2, badgeR * 2);
-
-                // emoji, centered in the badge
-                String emoji = Theme.categoryEmoji(activeNames[i]);
-                g2.setFont(new Font("SansSerif", Font.PLAIN, badgeR + 4));
-                FontMetrics fm = g2.getFontMetrics();
-                g2.setColor(Theme.INK);
-                g2.drawString(emoji,
-                        (int) (cx - fm.stringWidth(emoji) / 2.0),
-                        (int) (cy + fm.getAscent() / 2.0 - 1));
             }
 
-            // center label: total for the active type
+            // badges drawn AFTER all slices so they sit on top cleanly
+            double mid = 90;
+            for (int i = 0; i < activeNames.length; i++) {
+                double sweep = -360.0 * activeTotals[i] / grandTotal;
+                mid += sweep / 2;
+                double angle = Math.toRadians(mid);
+                double bx = cx + rMidFor(outer, thickness) * Math.cos(angle);
+                double by = cy - rMidFor(outer, thickness) * Math.sin(angle);
+
+                g2.setColor(Color.WHITE);
+                g2.fillOval((int) bx - badgeR, (int) by - badgeR,
+                        badgeR * 2, badgeR * 2);
+                g2.setColor(Theme.HAIRLINE);
+                g2.drawOval((int) bx - badgeR, (int) by - badgeR,
+                        badgeR * 2, badgeR * 2);
+
+                String emoji = Theme.categoryEmoji(activeNames[i]);
+                int emojiSize = (int) (badgeR * 1.1);
+                g2.setFont(new Font("SansSerif", Font.PLAIN, emojiSize));
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(emoji,
+                        (int) (bx - fm.stringWidth(emoji) / 2.0),
+                        (int) (by + fm.getAscent() / 2.0 - 1));
+                mid += sweep / 2;
+            }
+
+            // ----- center label: total + type, truly centered -----
             g2.setColor(Theme.INK);
-            g2.setFont(Theme.fontDisplay(20));
+            g2.setFont(Theme.fontDisplay(22));
             String total = "RM " + String.format("%.0f", grandTotal);
             FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(total, (w - fm.stringWidth(total)) / 2,
-                    h / 2 + fm.getAscent() / 2 - 4);
+            g2.drawString(total, cx - fm.stringWidth(total) / 2,
+                    cy - 4);
             g2.setColor(Theme.STONE);
-            g2.setFont(Theme.font(12));
+            g2.setFont(Theme.font(13));
             String type = showingExpense ? "expenses" : "income";
             fm = g2.getFontMetrics();
-            g2.drawString(type, (w - fm.stringWidth(type)) / 2, h / 2 + 22);
+            g2.drawString(type, cx - fm.stringWidth(type) / 2, cy + 18);
 
             g2.dispose();
+        }
+
+        // radius of the stroke centerline (middle of the ring band)
+        private double rMidFor(int outer, int thickness) {
+            return outer / 2.0 - thickness / 2.0;
         }
     }
 }

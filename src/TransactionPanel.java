@@ -33,7 +33,14 @@ public class TransactionPanel extends JPanel {
     // ---------- form fields ----------
     private JComboBox<String> typeBox = new JComboBox<>(new String[]{"Income", "Expense"});
     private JComboBox<String> categoryBox;
-    private javax.swing.JSpinner dateSpinner;              // date picker, defaults to today
+
+    // income and expense have different category lists
+    private static final String[] INCOME_CATEGORIES = {
+        "Allowance", "Bonus", "Side Income", "Other"};
+    private static final String[] EXPENSE_CATEGORIES = {
+        "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
+        "Shopping", "Entertainment", "Other"};
+    private DateChooser dateChooser;                       // calendar popup picker
     private JTextField amountField = new JTextField(10);
     private JTextField noteField = new JTextField(24);
 
@@ -61,14 +68,17 @@ public class TransactionPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         setBackground(Theme.CREAM);
 
-        // student-focused categories (includes Other) - shared with BudgetPanel
-        categoryBox = new JComboBox<>(Theme.DROPDOWN_CATEGORIES);
+        // categories depend on the selected type (income vs expense)
+        categoryBox = new JComboBox<>(INCOME_CATEGORIES);
+        typeBox.addActionListener(e -> {
+            categoryBox.removeAllItems();
+            String[] list = typeBox.getSelectedItem().equals("Income")
+                    ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+            for (String c : list) categoryBox.addItem(c);
+        });
 
-        // date picker: JSpinner with a date model, shown as yyyy-MM-dd,
-        // defaulted to today - no manual typing needed
-        dateSpinner = new javax.swing.JSpinner(
-                new javax.swing.SpinnerDateModel());
-        dateSpinner.setEditor(new javax.swing.JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd"));
+        // calendar popup date picker, defaulted to today
+        dateChooser = new DateChooser(DateChooser.MODE_DATE);
 
         add(buildFormCard(), BorderLayout.NORTH);
         add(buildListCard(), BorderLayout.CENTER);
@@ -100,7 +110,7 @@ public class TransactionPanel extends JPanel {
         Theme.styleInput(amountField);
         gbc.gridx = 0; gbc.weightx = 0.6; card.add(typeBox, gbc);
         gbc.gridx = 1; card.add(categoryBox, gbc);
-        gbc.gridx = 2; card.add(dateSpinner, gbc);
+        gbc.gridx = 2; card.add(dateChooser, gbc);
         gbc.gridx = 3; card.add(amountField, gbc);
 
         // ----- row 3: note label + wide field, button at the end -----
@@ -137,9 +147,8 @@ public class TransactionPanel extends JPanel {
             // collect input from the form
             String type = (String) typeBox.getSelectedItem();
             String category = (String) categoryBox.getSelectedItem();
-            java.util.Date picked = (java.util.Date) dateSpinner.getValue();
             String date = Transaction.checkDate(
-                    new java.text.SimpleDateFormat("yyyy-MM-dd").format(picked));
+                    new java.text.SimpleDateFormat("yyyy-MM-dd").format(dateChooser.getDate()));
             double amount = Transaction.parseAmount(amountField.getText());
             String note = noteField.getText().trim();
             String username = financeSystem.getCurrentUser().getUsername();
@@ -157,7 +166,7 @@ public class TransactionPanel extends JPanel {
             fileManager.addAndSaveTransaction(t);
 
             // clear the form, reset the date picker to today, refresh everything
-            dateSpinner.setValue(new java.util.Date());
+            dateChooser.setDate(new java.util.Date());
             amountField.setText("");
             noteField.setText("");
             refreshList();

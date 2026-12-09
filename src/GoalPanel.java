@@ -16,7 +16,7 @@ public class GoalPanel extends JPanel {
 
     private FinanceSystem system;
     private JTextField targetField = new JTextField(10);
-    private JSpinner monthSpinner;   // month picker (yyyy-MM), defaults to now
+    private DateChooser monthChooser;  // month picker (yyyy-MM), defaults to now
     private JPanel progressArea;
 
     public GoalPanel(FinanceSystem system) {
@@ -63,12 +63,8 @@ public class GoalPanel extends JPanel {
 
         gbc.gridx = 1;
         gbc.insets = new Insets(8, 0, 8, 0);
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.DAY_OF_MONTH, 1);
-        monthSpinner = new JSpinner(new SpinnerDateModel(cal.getTime(), null, null,
-                Calendar.MONTH));
-        monthSpinner.setEditor(new JSpinner.DateEditor(monthSpinner, "yyyy-MM"));
-        card.add(monthSpinner, gbc);
+        monthChooser = new DateChooser(DateChooser.MODE_MONTH);
+        card.add(monthChooser, gbc);
 
         gbc.gridx = 0;
         gbc.gridy++;
@@ -91,15 +87,38 @@ public class GoalPanel extends JPanel {
         add(scroll, BorderLayout.CENTER);
 
         save.addActionListener(e -> saveGoal());
+        refreshGoal();   // show any previously saved goal right away
+    }
+
+    // inline green banner instead of a popup - no extra OK button needed
+    private void showSavedBanner(String text) {
+        JLabel banner = new JLabel("\u2713  " + text);
+        banner.setFont(Theme.fontMedium(13));
+        banner.setForeground(Color.WHITE);
+        banner.setOpaque(true);
+        banner.setBackground(Theme.MINT);
+        banner.setBorder(new EmptyBorder(8, 14, 8, 14));
+        removeAll();
+        add(banner, BorderLayout.NORTH);
+        revalidate();
+        repaint();
+        // remove the banner after 3 seconds
+        new Thread(() -> {
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
+            SwingUtilities.invokeLater(() -> {
+                remove(banner);
+                revalidate();
+                repaint();
+            });
+        }).start();
     }
 
     private void saveGoal() {
         try {
             double target = Double.parseDouble(targetField.getText().trim());
-            Date picked = (Date) monthSpinner.getValue();
-            String month = new SimpleDateFormat("yyyy-MM").format(picked);
+            String month = new SimpleDateFormat("yyyy-MM").format(monthChooser.getDate());
             system.setSavingsGoal(target, month);
-            JOptionPane.showMessageDialog(this, "Goal saved!");
+            showSavedBanner("Goal saved for " + month + "!");
             targetField.setText("");
             refreshGoal();
         } catch (NumberFormatException ex) {

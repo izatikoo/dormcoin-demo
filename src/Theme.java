@@ -38,11 +38,11 @@ public final class Theme {
     // chart, category rows and all dropdowns ----------
     public static final String[] CATEGORY_NAMES = {
         "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
-        "Shopping", "Entertainment", "Allowance / Salary", "Salary", "Other"
+        "Shopping", "Entertainment", "Allowance", "Bonus", "Side Income", "Other"
     };
     public static final String[] CATEGORY_EMOJIS = {
         "\uD83C\uDF54", "\uD83D\uDE97", "\uD83D\uDCDA", "\uD83C\uDFE0",
-        "\uD83D\uDED2", "\uD83C\uDFAC", "\uD83D\uDCB0", "\uD83D\uDCBC", "\uD83D\uDCE6"
+        "\uD83D\uDED2", "\uD83C\uDFAC", "\uD83D\uDCB0", "\uD83C\uDF81", "\uD83D\uDCB5", "\uD83D\uDCE6"
     };
     public static final Color[] CATEGORY_COLORS = {
         new Color(0xF47B73),  // Food - Coral
@@ -52,7 +52,8 @@ public final class Theme {
         new Color(0xFFAB76),  // Shopping - Peach
         new Color(0xB39DDB),  // Entertainment - Lavender
         new Color(0x4DB6AC),  // Allowance - Teal
-        new Color(0x7986CB),  // Salary - Indigo
+        new Color(0x9CCC65),  // Bonus - Light Green
+        new Color(0x7986CB),  // Side Income - Indigo
         new Color(0x90A4AE)   // Other - Slate
     };
 

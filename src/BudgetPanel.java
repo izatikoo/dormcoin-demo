@@ -89,6 +89,29 @@ public class BudgetPanel extends JPanel {
         add(scroll, BorderLayout.CENTER);
 
         save.addActionListener(e -> saveBudget());
+        refreshBudgets();   // show previously saved budgets right away
+    }
+
+    // inline green banner instead of a popup - no extra OK button needed
+    private void showSavedBanner(String text) {
+        JLabel banner = new JLabel("\u2713  " + text);
+        banner.setFont(Theme.fontMedium(13));
+        banner.setForeground(Color.WHITE);
+        banner.setOpaque(true);
+        banner.setBackground(Theme.MINT);
+        banner.setBorder(new EmptyBorder(8, 14, 8, 14));
+        removeAll();
+        add(banner, BorderLayout.NORTH);
+        revalidate();
+        repaint();
+        new Thread(() -> {
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
+            SwingUtilities.invokeLater(() -> {
+                remove(banner);
+                revalidate();
+                repaint();
+            });
+        }).start();
     }
 
     private void saveBudget() {
@@ -97,7 +120,7 @@ public class BudgetPanel extends JPanel {
             double limit = Double.parseDouble(limitField.getText().trim());
             if (limit <= 0) throw new Exception("Limit must be more than 0");
             system.setBudget(category, limit);
-            JOptionPane.showMessageDialog(this, "Budget saved!");
+            showSavedBanner("Budget saved for " + category + "!");
             limitField.setText("");
             refreshBudgets();
         } catch (NumberFormatException ex) {

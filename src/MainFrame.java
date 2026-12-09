@@ -72,6 +72,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);  // center on screen
         buildLayout();
         refreshSummary();
+        refreshGoalCard();
     }
 
     // Lets teammates pass in their own panels if they want
@@ -161,6 +162,11 @@ public class MainFrame extends JFrame {
         gbc.insets = new Insets(24, 0, 0, 0);
         center.add(buildKpiRow(), gbc);
 
+        // savings goal card: shows the latest goal + progress on the dashboard
+        gbc.gridy++;
+        gbc.insets = new Insets(16, 0, 0, 0);
+        center.add(buildGoalCard(), gbc);
+
         // wire the buttons to their handlers (logic unchanged)
         transactionBtn.addActionListener(e -> openPanel("Transactions"));
         budgetBtn.addActionListener(e -> openPanel("Budgets"));
@@ -222,6 +228,71 @@ public class MainFrame extends JFrame {
     // future edit/delete hooks).
     public void refreshDashboard() {
         refreshSummary();
+        refreshGoalCard();
+    }
+
+    // Dashboard savings-goal card: goal month, saved vs target and a
+    // progress bar. Refreshed by refreshDashboard().
+    private JPanel goalCardPanel;
+    private JLabel goalCardLabel;
+    private javax.swing.JProgressBar goalCardBar;
+
+    private JPanel buildGoalCard() {
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(10, 8));
+        card.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
+
+        JLabel title = new JLabel("SAVINGS GOAL");
+        title.setFont(Theme.fontMedium(13));
+        title.setForeground(Theme.STONE);
+
+        goalCardLabel = new JLabel("No goal set yet - open Goals to add one");
+        goalCardLabel.setFont(Theme.fontDisplay(18));
+        goalCardLabel.setForeground(Theme.INK);
+
+        goalCardBar = new javax.swing.JProgressBar(0, 100);
+        goalCardBar.setStringPainted(true);
+        goalCardBar.setString("0%");
+        goalCardBar.setForeground(Theme.SKY);
+        goalCardBar.setBackground(Theme.SANDSTONE);
+
+        JPanel text = new JPanel(new java.awt.GridLayout(2, 1, 0, 2));
+        text.setOpaque(false);
+        text.add(title);
+        text.add(goalCardLabel);
+
+        card.add(text, BorderLayout.NORTH);
+        card.add(goalCardBar, BorderLayout.CENTER);
+        card.setPreferredSize(new java.awt.Dimension(100, 96));
+
+        goalCardPanel = card;
+        return card;
+    }
+
+    // updates the dashboard goal card from FinanceSystem
+    private void refreshGoalCard() {
+        if (goalCardLabel == null) return;
+        String month = financeSystem.getGoalMonth();
+        if (month.isEmpty()) {
+            goalCardLabel.setText("No goal set yet - open Goals to add one");
+            goalCardBar.setValue(0);
+            goalCardBar.setString("0%");
+            return;
+        }
+        double target = financeSystem.getGoalTarget(month);
+        double saved = 0;
+        Transaction[] all = financeSystem.getTransactions();
+        for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
+            saved += all[i].getSignedAmount();
+        }
+        int percent = target > 0 ? (int) Math.min(100,
+                Math.max(0, saved / target * 100)) : 0;
+        goalCardLabel.setText("Goal " + month + " - RM "
+                + String.format("%.2f", saved) + " of RM "
+                + String.format("%.2f", target));
+        goalCardBar.setValue(percent);
+        goalCardBar.setString(percent + "%"
+                + (percent >= 100 ? "  \u2713 REACHED" : ""));
     }
 
     // Builds the 4 fully colored KPI cards: Income / Expense / Balance /
@@ -382,11 +453,21 @@ public class MainFrame extends JFrame {
         }
     }
 
+    // Opens a panel in its own styled JDialog window - no OK button,
+    // closes with the X or by picking another screen.
     private void showPanel(javax.swing.JComponent panel, String title) {
-        // simple approach: show the panel in its own window.
-        // (Teams using a CardLayout main window can swap this later.)
-        JOptionPane.showMessageDialog(this, panel, title,
-                JOptionPane.PLAIN_MESSAGE);
+        java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        javax.swing.JDialog dialog = new javax.swing.JDialog(owner, title,
+                java.awt.Dialog.ModalityType.MODELESS);
+        dialog.setLayout(new BorderLayout());
+        dialog.setBackground(Theme.CREAM);
+        dialog.add(panel, BorderLayout.CENTER);
+        dialog.setSize(720, 620);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+        // refresh the panel's data now that it is visible
+        if (panel instanceof BudgetPanel) ((BudgetPanel) panel).refreshBudgets();
+        if (panel instanceof GoalPanel) ((GoalPanel) panel).refreshGoal();
     }
 
     // Logs out and returns to the login screen.

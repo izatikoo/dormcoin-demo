@@ -213,9 +213,11 @@ public class FinanceSystem {
     // Throws InvalidGoalException when the target is not a positive number.
     public void setSavingsGoal(double target, String month) throws InvalidGoalException {
         String username = currentUser.getUsername();
+        // replace the user's existing goal for that month (same user AND month)
         for (int i = 0; i < goalCount; i++) {
-            if (goals[i].getMonth().equalsIgnoreCase(month)) {
-                goals[i] = new SavingsGoal(username, target, month);  // replace
+            if (goals[i].getMonth().equalsIgnoreCase(month)
+                    && goals[i].getUsername().equalsIgnoreCase(username)) {
+                goals[i] = new SavingsGoal(username, target, month);
                 saveDataQuietly();
                 return;
             }
@@ -266,7 +268,13 @@ public class FinanceSystem {
                 goal = goals[i].getTargetAmount();
             }
         }
-        return advisor.getAdvice(mine, mineCount, balance, goal, 30, 0);
+        // real monthly saving = total income - total expense (never negative)
+        double monthlySaving = 0;
+        for (int i = 0; i < mineCount; i++) {
+            monthlySaving += mine[i].getSignedAmount();
+        }
+        if (monthlySaving < 0) monthlySaving = 0;
+        return advisor.getAdvice(mine, mineCount, balance, goal, 30, monthlySaving);
     }
 
     // Lets a launcher wire the shared FileManager (for MainFrame + getAdvice)
@@ -322,8 +330,9 @@ public class FinanceSystem {
         return 0;
     }
 
+    // returns the user's most recent goal month (last one added)
     public String getGoalMonth() {
-        for (int i = 0; i < goalCount; i++) {
+        for (int i = goalCount - 1; i >= 0; i--) {
             if (goals[i].getUsername().equalsIgnoreCase(
                     currentUser.getUsername())) {
                 return goals[i].getMonth();
