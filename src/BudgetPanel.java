@@ -13,9 +13,7 @@ import java.awt.*;
 public class BudgetPanel extends JPanel {
 
     private FinanceSystem system;
-    private JComboBox<String> categoryBox = new JComboBox<>(new String[]{
-        "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
-        "Shopping", "Entertainment", "Allowance / Salary", "Other"});
+    private JComboBox<String> categoryBox = new JComboBox<>(Theme.DROPDOWN_CATEGORIES);
     private JTextField limitField = new JTextField(10);
     private JPanel barsPanel;   // one progress row per saved budget
 

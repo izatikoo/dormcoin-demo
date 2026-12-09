@@ -41,6 +41,7 @@ public class MainFrame extends JFrame {
 
     // panels made by the other members; created lazily if not injected
     private TransactionPanel transactionPanel;
+    private BreakdownPanel breakdownPanel;
     private BudgetPanel budgetPanel;
     private GoalPanel goalPanel;
     private AdvisorPanel advisorPanel;
@@ -54,6 +55,9 @@ public class MainFrame extends JFrame {
     private JLabel expenseValue;
     private JLabel balanceValue;
     private JLabel countValue;
+
+    private java.awt.CardLayout cardsLayout;
+    private JPanel cardsHolder;
 
     public MainFrame(FinanceSystem financeSystem, FileManager fileManager) {
         this.financeSystem = financeSystem;
@@ -180,9 +184,35 @@ public class MainFrame extends JFrame {
         pageScroll.getVerticalScrollBar().setUnitIncrement(16);  // smooth scroll
         pageScroll.getViewport().setBackground(Theme.CREAM);
 
+        // ----- two views on one card layout: Dashboard <-> Breakdown -----
+        breakdownPanel = new BreakdownPanel(financeSystem, fileManager,
+                () -> showCard("dashboard"));
+
+        cardsLayout = new java.awt.CardLayout();
+        cardsHolder = new JPanel(cardsLayout);
+        cardsHolder.setOpaque(false);
+        cardsHolder.add(pageScroll, "dashboard");
+        cardsHolder.add(wrapInScroll(breakdownPanel, "Transactions Breakdown"),
+                "breakdown");
+
         setLayout(new BorderLayout());
-        add(pageScroll, BorderLayout.CENTER);
+        add(cardsHolder, BorderLayout.CENTER);
         canvas.add(navPill, BorderLayout.NORTH);
+        showCard("dashboard");
+    }
+
+    // shows one of the two cards (dashboard / breakdown)
+    private void showCard(String name) {
+        cardsLayout.show(cardsHolder, name);
+    }
+
+    // puts any panel in a smooth-scrolling cream page
+    private javax.swing.JScrollPane wrapInScroll(JPanel panel, String title) {
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(panel);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(Theme.CREAM);
+        return scroll;
     }
 
     // Recalculates the 4 KPI cards from the user's transactions.
@@ -316,11 +346,9 @@ public class MainFrame extends JFrame {
         try {
             switch (which) {
                 case "Transactions":
-                    // TransactionPanel is embedded at the bottom of this
-                    // window; scrolling to it keeps the button meaningful.
-                    if (transactionPanel != null) {
-                        transactionPanel.refreshList();
-                    }
+                    // dedicated Breakdown screen (chart + category rows)
+                    breakdownPanel.refreshData();
+                    showCard("breakdown");
                     break;
 
                 case "Budgets":

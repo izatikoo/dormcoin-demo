@@ -34,6 +34,49 @@ public final class Theme {
     public static final Color SANDSTONE = new Color(0xEFEBE2);  // recessed inputs / tracks
     public static final Color HAIRLINE  = new Color(0xE4DFD4);  // subtle card borders
 
+    // ---------- Category styles (emoji + color), shared by the donut
+    // chart, category rows and all dropdowns ----------
+    public static final String[] CATEGORY_NAMES = {
+        "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
+        "Shopping", "Entertainment", "Allowance / Salary", "Salary", "Other"
+    };
+    public static final String[] CATEGORY_EMOJIS = {
+        "\uD83C\uDF54", "\uD83D\uDE97", "\uD83D\uDCDA", "\uD83C\uDFE0",
+        "\uD83D\uDED2", "\uD83C\uDFAC", "\uD83D\uDCB0", "\uD83D\uDCBC", "\uD83D\uDCE6"
+    };
+    public static final Color[] CATEGORY_COLORS = {
+        new Color(0xF47B73),  // Food - Coral
+        new Color(0x34B78F),  // Transport - Mint
+        new Color(0xF7C643),  // Books & Study - Gold
+        new Color(0x6BB5E8),  // Rent & Dorm - Sky
+        new Color(0xFFAB76),  // Shopping - Peach
+        new Color(0xB39DDB),  // Entertainment - Lavender
+        new Color(0x4DB6AC),  // Allowance - Teal
+        new Color(0x7986CB),  // Salary - Indigo
+        new Color(0x90A4AE)   // Other - Slate
+    };
+
+    // Emoji + color for one category name (falls back to Other).
+    public static String categoryEmoji(String name) {
+        for (int i = 0; i < CATEGORY_NAMES.length; i++) {
+            if (CATEGORY_NAMES[i].equalsIgnoreCase(name)) return CATEGORY_EMOJIS[i];
+        }
+        return CATEGORY_EMOJIS[CATEGORY_EMOJIS.length - 1];
+    }
+
+    public static Color categoryColor(String name) {
+        for (int i = 0; i < CATEGORY_NAMES.length; i++) {
+            if (CATEGORY_NAMES[i].equalsIgnoreCase(name)) return CATEGORY_COLORS[i];
+        }
+        return CATEGORY_COLORS[CATEGORY_COLORS.length - 1];
+    }
+
+    // The dropdown options shared by Transaction and Budget panels.
+    public static final String[] DROPDOWN_CATEGORIES = {
+        "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
+        "Shopping", "Entertainment", "Allowance / Salary", "Other"
+    };
+
     // ---------- Radii ----------
     public static final int RADIUS_PILL = 50;   // nav / cards / buttons
     public static final int RADIUS_SMALL = 20;  // dense data rows / tables

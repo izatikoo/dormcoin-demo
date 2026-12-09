@@ -61,10 +61,8 @@ public class TransactionPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         setBackground(Theme.CREAM);
 
-        // student-focused categories (includes Other)
-        categoryBox = new JComboBox<>(new String[]{
-            "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
-            "Shopping", "Entertainment", "Allowance / Salary", "Other"});
+        // student-focused categories (includes Other) - shared with BudgetPanel
+        categoryBox = new JComboBox<>(Theme.DROPDOWN_CATEGORIES);
 
         // date picker: JSpinner with a date model, shown as yyyy-MM-dd,
         // defaulted to today - no manual typing needed
