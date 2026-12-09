@@ -277,9 +277,34 @@ public class FinanceSystem {
         return advisor.getAdvice(mine, mineCount, balance, goal, 30, monthlySaving);
     }
 
-    // Lets a launcher wire the shared FileManager (for MainFrame + getAdvice)
+    // Lets a launcher wire the shared FileManager (for MainFrame + getAdvice).
+    // Also pulls any budgets/goals the FileManager loaded from .txt into
+    // this system's own plain arrays, so they display after a restart.
     public void setFileManager(FileManager fileManager) {
         this.fileManager = fileManager;
+
+        if (budgets == null) budgets = new Budget[50];
+        String[] bu = fileManager.getBudgetUsernames();
+        String[] bc = fileManager.getBudgetCategories();
+        double[] bl = fileManager.getBudgetLimits();
+        for (int i = 0; i < fileManager.getBudgetCount(); i++) {
+            budgets[i] = new Budget(bu[i], bc[i], bl[i]);
+            if (i >= budgetCount) budgetCount = i + 1;
+        }
+
+        if (goals == null) goals = new SavingsGoal[50];
+        String[] gu = fileManager.getGoalUsernames();
+        String[] gt = fileManager.getGoalTargets();
+        String[] gd = fileManager.getGoalMonths();
+        for (int i = 0; i < fileManager.getGoalCount(); i++) {
+            try {
+                goals[i] = new SavingsGoal(gu[i],
+                        Double.parseDouble(gt[i]), gd[i]);
+                if (i >= goalCount) goalCount = i + 1;
+            } catch (InvalidGoalException | NumberFormatException e) {
+                // skip broken goal lines
+            }
+        }
     }
 
     // ---- accessors used by BudgetPanel / GoalPanel (plain arrays only) ----
@@ -360,9 +385,28 @@ public class FinanceSystem {
         }
         try {
             fileManager.saveUsers(this);
-            fileManager.saveBudgets(fileManager.getBudgetUsernames(),
-                    fileManager.getBudgetCategories(), fileManager.getBudgetLimits(),
-                    fileManager.getBudgetCount());
+            // save from THIS system's own arrays (FileManager arrays are
+            // only filled by loadBudgets, so they would be stale here)
+            String[] bu = new String[budgetCount];
+            String[] bc = new String[budgetCount];
+            double[] bl = new double[budgetCount];
+            for (int i = 0; i < budgetCount; i++) {
+                bu[i] = budgets[i].getUsername();
+                bc[i] = budgets[i].getCategory();
+                bl[i] = budgets[i].getLimit();
+            }
+            fileManager.saveBudgets(bu, bc, bl, budgetCount);
+
+            // goals: plain-array accessors -> parallel arrays for the file
+            String[] gu = new String[goalCount];
+            String[] gt = new String[goalCount];
+            String[] gd = new String[goalCount];
+            for (int i = 0; i < goalCount; i++) {
+                gu[i] = goals[i].getUsername();
+                gt[i] = String.valueOf(goals[i].getTargetAmount());
+                gd[i] = goals[i].getMonth();   // full dd/MM/yyyy date
+            }
+            fileManager.saveGoals(gu, gt, gd, goalCount);
         } catch (IOException e) {
             // ignored on purpose: GUI keeps working without the file
         }

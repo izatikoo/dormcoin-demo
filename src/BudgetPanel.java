@@ -17,8 +17,15 @@ public class BudgetPanel extends JPanel {
     private JTextField limitField = new JTextField(10);
     private JPanel barsPanel;   // one progress row per saved budget
 
+    private Runnable dashboardListener;
+
     public BudgetPanel(FinanceSystem system) {
+        this(system, null);
+    }
+
+    public BudgetPanel(FinanceSystem system, Runnable dashboardListener) {
         this.system = system;
+        this.dashboardListener = dashboardListener;
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
         setMinimumSize(new Dimension(640, 520));   // roomy, never clips
@@ -135,6 +142,7 @@ public class BudgetPanel extends JPanel {
             showSavedBanner("Budget saved for " + category + "!");
             limitField.setText("");
             refreshBudgets();
+            if (dashboardListener != null) dashboardListener.run();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Limit must be a number",
                     "Error", JOptionPane.ERROR_MESSAGE);

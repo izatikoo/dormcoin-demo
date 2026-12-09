@@ -19,8 +19,15 @@ public class GoalPanel extends JPanel {
     private DateChooser dateChooser;   // full calendar date picker (yyyy-MM-dd)
     private JPanel progressArea;
 
+    private Runnable dashboardListener;
+
     public GoalPanel(FinanceSystem system) {
+        this(system, null);
+    }
+
+    public GoalPanel(FinanceSystem system, Runnable dashboardListener) {
         this.system = system;
+        this.dashboardListener = dashboardListener;
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
         setMinimumSize(new Dimension(640, 520));   // roomy, never clips
@@ -91,38 +98,48 @@ public class GoalPanel extends JPanel {
         refreshGoal();   // show any previously saved goal right away
     }
 
-    // inline green banner instead of a popup - no extra OK button needed
+    // inline green banner at the top. Uses a dedicated banner layer so the
+    // form card below is NEVER removed (fixes the blank-window bug).
+    private JPanel bannerLayer;
+
     private void showSavedBanner(String text) {
-        JLabel banner = new JLabel("\u2713  " + text);
-        banner.setFont(Theme.fontMedium(13));
-        banner.setForeground(Color.WHITE);
-        banner.setOpaque(true);
-        banner.setBackground(Theme.MINT);
-        banner.setBorder(new EmptyBorder(8, 14, 8, 14));
-        removeAll();
-        add(banner, BorderLayout.NORTH);
-        revalidate();
-        repaint();
-        // remove the banner after 3 seconds
-        new Thread(() -> {
-            try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
-            SwingUtilities.invokeLater(() -> {
-                remove(banner);
-                revalidate();
-                repaint();
-            });
-        }).start();
+        SwingUtilities.invokeLater(() -> {
+            if (bannerLayer == null) {
+                bannerLayer = new JPanel(new BorderLayout());
+                bannerLayer.setOpaque(false);
+                add(bannerLayer, BorderLayout.NORTH);
+            }
+            bannerLayer.removeAll();
+            JLabel banner = new JLabel("\u2713  " + text);
+            banner.setFont(Theme.fontMedium(13));
+            banner.setForeground(Color.WHITE);
+            banner.setOpaque(true);
+            banner.setBackground(Theme.MINT);
+            banner.setBorder(new EmptyBorder(8, 14, 8, 14));
+            bannerLayer.add(banner, BorderLayout.CENTER);
+            revalidate();
+            repaint();
+            new Thread(() -> {
+                try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
+                SwingUtilities.invokeLater(() -> {
+                    bannerLayer.removeAll();
+                    revalidate();
+                    repaint();
+                });
+            }).start();
+        });
     }
 
     private void saveGoal() {
         try {
             double target = Double.parseDouble(targetField.getText().trim());
-            // goal is tracked per month of the picked target date
-            String month = new SimpleDateFormat("yyyy-MM").format(dateChooser.getDate());
-            system.setSavingsGoal(target, month);
-            showSavedBanner("Goal saved for " + month + "!");
+            // save the FULL day, month and year (dd/MM/yyyy)
+            String targetDate = new SimpleDateFormat("dd/MM/yyyy").format(dateChooser.getDate());
+            system.setSavingsGoal(target, targetDate);
+            showSavedBanner("Goal saved for " + targetDate + "!");
             targetField.setText("");
             refreshGoal();
+            if (dashboardListener != null) dashboardListener.run();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Target must be a number",
                     "Error", JOptionPane.ERROR_MESSAGE);

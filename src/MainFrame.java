@@ -285,14 +285,15 @@ public class MainFrame extends JFrame {
     // updates the dashboard goal card from FinanceSystem
     private void refreshGoalCard() {
         if (goalCardLabel == null) return;
-        String month = financeSystem.getGoalMonth();
-        if (month.isEmpty()) {
+        // month here stores the FULL target date (dd/MM/yyyy)
+        String targetDate = financeSystem.getGoalMonth();
+        if (targetDate.isEmpty()) {
             goalCardLabel.setText("No goal set yet - open Goals to add one");
             goalCardBar.setValue(0);
             goalCardBar.setString("0%");
             return;
         }
-        double target = financeSystem.getGoalTarget(month);
+        double target = financeSystem.getGoalTarget(targetDate);
         double saved = 0;
         Transaction[] all = financeSystem.getTransactions();
         for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
@@ -300,7 +301,7 @@ public class MainFrame extends JFrame {
         }
         int percent = target > 0 ? (int) Math.min(100,
                 Math.max(0, saved / target * 100)) : 0;
-        goalCardLabel.setText("Goal " + month + " - RM "
+        goalCardLabel.setText("Target " + targetDate + " - RM "
                 + String.format("%.2f", saved) + " of RM "
                 + String.format("%.2f", target));
         goalCardBar.setValue(percent);
@@ -501,14 +502,16 @@ public class MainFrame extends JFrame {
 
                 case "Budgets":
                     if (budgetPanel == null) {
-                        budgetPanel = new BudgetPanel(financeSystem);
+                        budgetPanel = new BudgetPanel(financeSystem,
+                                this::refreshDashboard);
                     }
                     showPanel(budgetPanel, "My Budgets");
                     break;
 
                 case "Goals":
                     if (goalPanel == null) {
-                        goalPanel = new GoalPanel(financeSystem);
+                        goalPanel = new GoalPanel(financeSystem,
+                                this::refreshDashboard);
                     }
                     showPanel(goalPanel, "My Savings Goals");
                     break;

@@ -221,7 +221,8 @@ public class DateChooser extends JPanel {
         return b;
     }
 
-    // update the field text and close the popup
+    // update the field text and close ONLY the calendar popup - never the
+    // parent dialog (My Savings Goals / transaction form)
     private void commit(boolean monthOnly) {
         SimpleDateFormat fmt = new SimpleDateFormat(
                 mode == MODE_DATE ? "yyyy-MM-dd" : "yyyy-MM");
@@ -230,6 +231,12 @@ public class DateChooser extends JPanel {
         if (monthOnly && mode == MODE_MONTH) {
             selected = current.getTime();
         }
-        SwingUtilities.getWindowAncestor(this).setVisible(false);
+        java.awt.Window w = SwingUtilities.getWindowAncestor(this);
+        // hide only the calendar popup's own window; the parent dialog
+        // (owner) is never touched
+        if (w instanceof javax.swing.JWindow
+                || w.getClass().getName().endsWith("HeavyWeightWindow")) {
+            w.setVisible(false);
+        }
     }
 }

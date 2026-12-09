@@ -14,6 +14,6 @@ public class SavingsGoal {
     public double getTargetAmount() { return targetAmount; }
     public String getMonth() { return month; }
 
-    // Format: username,target,month
+    // Format: username,target,date  (date = full dd/MM/yyyy, e.g. 31/01/2027)
     public String toFileString() { return username + "," + targetAmount + "," + month; }
 }
