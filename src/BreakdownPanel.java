@@ -415,6 +415,27 @@ public class BreakdownPanel extends JPanel {
     // ================================================================
     private class DonutChart extends JComponent {
 
+        // strict fixed size: revalidate()/scrolling can never stretch it
+        private static final int PANEL_W = 420;
+        private static final int PANEL_H = 320;
+
+        @Override
+        public java.awt.Dimension getPreferredSize() {
+            return new java.awt.Dimension(PANEL_W, PANEL_H);
+        }
+        @Override
+        public java.awt.Dimension getMinimumSize() {
+            return new java.awt.Dimension(PANEL_W, PANEL_H);
+        }
+        @Override
+        public java.awt.Dimension getMaximumSize() {
+            return new java.awt.Dimension(PANEL_W, PANEL_H);
+        }
+
+        // fixed ring constants (compact, identical for Expense and Income)
+        private static final int OUTER_RADIUS = 90;
+        private static final int RING_THICKNESS = 38;   // inner radius = 52
+
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
@@ -437,13 +458,12 @@ public class BreakdownPanel extends JPanel {
                 return;
             }
 
-            // ----- geometry: fixed so Expense and Income charts render at the
-            // exact same size when toggling (no dependency on data count)
-            int pad = 74;   // room for emoji + name labels outside the ring
-            int outer = Math.min(w, h) - pad * 2;
-            outer = Math.max(240, outer);       // fixed floor for both modes
-            int cx = w / 2, cy = h / 2;         // ring center = card center
-            int thickness = outer / 4;          // donut ring thickness
+            // ----- geometry: fixed constants, centered in the panel.
+            // The ring never scales off getHeight(), so Expense and Income
+            // charts are always the exact same compact size.
+            int cx = w / 2, cy = h / 2;
+            int outer = OUTER_RADIUS;           // 90
+            int thickness = RING_THICKNESS;     // inner radius = 52
 
             double start = 90;                  // 12 o'clock, clockwise
             for (int i = 0; i < activeNames.length; i++) {
@@ -453,7 +473,7 @@ public class BreakdownPanel extends JPanel {
                 g2.setColor(Theme.categoryColor(activeNames[i]));
                 g2.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT,
                         BasicStroke.JOIN_BEVEL));
-                float rMid = outer / 2.0f - thickness / 2.0f; // stroke centerline
+                float rMid = outer - thickness / 2.0f; // stroke centerline
                 g2.draw(new Arc2D.Double(cx - rMid, cy - rMid,
                         rMid * 2, rMid * 2, start, sweep, Arc2D.OPEN));
                 start += sweep;
@@ -470,25 +490,38 @@ public class BreakdownPanel extends JPanel {
                 mid += sweep / 2;
                 double angle = Math.toRadians(mid);
 
-                // anchor just outside the ring edge
-                double lx = cx + (outer / 2.0 + 12) * Math.cos(angle);
-                double ly = cy - (outer / 2.0 + 12) * Math.sin(angle);
+                // anchor just outside the fixed ring edge
+                double lx = cx + (outer + 14) * Math.cos(angle);
+                double ly = cy - (outer + 14) * Math.sin(angle);
 
                 // line 1: emoji centered on the anchor
                 g2.setFont(emojiFont);
                 String emoji = Theme.categoryEmoji(activeNames[i]);
                 FontMetrics em = g2.getFontMetrics();
-                g2.drawString(emoji,
-                        (int) (lx - em.stringWidth(emoji) / 2.0),
-                        (int) ly);
+                int ex = (int) (lx - em.stringWidth(emoji) / 2.0);
+                int ey = (int) ly;
 
                 // line 2: category name underneath, deep navy bold
                 g2.setFont(nameFont);
                 g2.setColor(Theme.INK);
                 FontMetrics nm = g2.getFontMetrics();
-                g2.drawString(activeNames[i],
-                        (int) (lx - nm.stringWidth(activeNames[i]) / 2.0),
-                        (int) (ly + nm.getAscent() + 1));
+                int nx = (int) (lx - nm.stringWidth(activeNames[i]) / 2.0);
+                int ny = (int) (ly + nm.getAscent() + 1);
+
+                // clamp both lines inside the panel so nothing clips
+                // (every slice gets its label, even thin 2-5% ones)
+                int labelHalf = Math.max(em.stringWidth(emoji),
+                        nm.stringWidth(activeNames[i])) / 2;
+                ex = Math.max(2, Math.min(w - labelHalf * 2 - 2, ex));
+                ey = Math.max(em.getAscent(), Math.min(h - 4, ey));
+                nx = Math.max(2, Math.min(w - labelHalf * 2 - 2, nx));
+                ny = Math.max(nm.getAscent() + em.getHeight(),
+                        Math.min(h - 2, ny));
+
+                g2.setFont(emojiFont);
+                g2.drawString(emoji, ex, ey);
+                g2.setFont(nameFont);
+                g2.drawString(activeNames[i], nx, ny);
                 mid += sweep / 2;
             }
 
@@ -508,9 +541,5 @@ public class BreakdownPanel extends JPanel {
             g2.dispose();
         }
 
-        // radius of the stroke centerline (middle of the ring band)
-        private double rMidFor(int outer, int thickness) {
-            return outer / 2.0 - thickness / 2.0;
-        }
     }
 }
