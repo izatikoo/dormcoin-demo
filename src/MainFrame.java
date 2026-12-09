@@ -64,6 +64,10 @@ public class MainFrame extends JFrame {
     public MainFrame(FinanceSystem financeSystem, FileManager fileManager) {
         this.financeSystem = financeSystem;
         this.fileManager = fileManager;
+        // CRITICAL: connect FinanceSystem to the shared FileManager so its
+        // calculateSavingsTotal() / getAdvice() can read the transactions.
+        // Without this, FinanceSystem sees an empty array -> RM 0.00 bug.
+        financeSystem.setFileManager(fileManager);
 
         Theme.init();
 
