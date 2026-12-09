@@ -133,13 +133,25 @@ public class TransactionPanel extends JPanel {
     private JPanel buildListCard() {
         JPanel card = Theme.card();
         card.setLayout(new BorderLayout(8, 8));
-        card.add(Theme.mutedLabel("My transactions", 15), BorderLayout.NORTH);
+        // inner padding so heading and text sit cleanly inside the card
+        // (matches the SAVINGS GOAL / MY BUDGETS cards)
+        card.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                card.getBorder(),
+                BorderFactory.createEmptyBorder(18, 22, 18, 22)));
+
+        // 10px vertical gap below the "My transactions" label
+        JLabel listTitle = Theme.mutedLabel("My transactions", 15);
+        listTitle.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        card.add(listTitle, BorderLayout.NORTH);
 
         listArea.setEditable(false);
         listArea.setFont(Theme.font(13));
         listArea.setBackground(Theme.WHITE);
+        listArea.setForeground(Theme.INK);
         listArea.setLineWrap(true);
         listArea.setWrapStyleWord(true);
+        // internal margins so every line is inset from the card edges
+        listArea.setMargin(new java.awt.Insets(10, 12, 10, 12));
         // NO inner JScrollPane: expands naturally; the outer page scroll
         // (MainFrame) is the single scroller, so the wheel never traps here
         card.add(listArea, BorderLayout.CENTER);
