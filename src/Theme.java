@@ -121,18 +121,24 @@ public final class Theme {
     private static java.awt.image.BufferedImage logoImage;
 
     public static JComponent loadLogo(int height) {
-        // load the full-resolution image once and cache it
+        // load the full-resolution image ONCE, cached outside paint code
+        // (guarded so concurrent first paints cannot double-load)
         if (logoImage == null) {
-            String[] candidates = { "Image.jpeg", "src/Image.jpeg", "../Image.jpeg",
-                    "dormcoin_logo.png", "src/dormcoin_logo.png", "../dormcoin_logo.png" };
-            for (String path : candidates) {
-                File f = new File(path);
-                if (f.exists()) {
-                    try {
-                        logoImage = javax.imageio.ImageIO.read(f);
-                        break;
-                    } catch (java.io.IOException e) {
-                        // try the next candidate path
+            synchronized (Theme.class) {
+                if (logoImage == null) {
+                    String[] candidates = { "Image.jpeg", "src/Image.jpeg",
+                            "../Image.jpeg", "dormcoin_logo.png",
+                            "src/dormcoin_logo.png", "../dormcoin_logo.png" };
+                    for (String path : candidates) {
+                        File f = new File(path);
+                        if (f.exists()) {
+                            try {
+                                logoImage = javax.imageio.ImageIO.read(f);
+                                break;
+                            } catch (java.io.IOException e) {
+                                // try the next candidate path
+                            }
+                        }
                     }
                 }
             }

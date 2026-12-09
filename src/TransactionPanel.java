@@ -16,7 +16,6 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
@@ -141,7 +140,9 @@ public class TransactionPanel extends JPanel {
         listArea.setBackground(Theme.WHITE);
         listArea.setLineWrap(true);
         listArea.setWrapStyleWord(true);
-        card.add(new JScrollPane(listArea), BorderLayout.CENTER);
+        // NO inner JScrollPane: expands naturally; the outer page scroll
+        // (MainFrame) is the single scroller, so the wheel never traps here
+        card.add(listArea, BorderLayout.CENTER);
         return card;
     }
 

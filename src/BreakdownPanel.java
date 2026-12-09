@@ -115,7 +115,12 @@ public class BreakdownPanel extends JPanel {
         chartCard.setLayout(new BorderLayout());
         chartCard.setBorder(new EmptyBorder(20, 20, 20, 20));
         donutChart = new DonutChart();
-        chartCard.add(donutChart, BorderLayout.CENTER);
+        // center the fixed-size chart inside the card
+        JPanel chartHolder = new JPanel(new java.awt.FlowLayout(
+                java.awt.FlowLayout.CENTER, 8, 8));
+        chartHolder.setOpaque(false);
+        chartHolder.add(donutChart);
+        chartCard.add(chartHolder, BorderLayout.CENTER);
 
         // rows card (right): category progress rows
         JPanel rowsCard = Theme.card();
@@ -129,11 +134,9 @@ public class BreakdownPanel extends JPanel {
         rowsPanel.setLayout(new BoxLayout(rowsPanel, BoxLayout.Y_AXIS));
         rowsPanel.setBackground(Theme.WHITE);
         rowsPanel.setBorder(new EmptyBorder(10, 0, 0, 0));
-        JScrollPane rowsScroll = new JScrollPane(rowsPanel);
-        rowsScroll.setBorder(null);
-        rowsScroll.getVerticalScrollBar().setUnitIncrement(16);
-        rowsScroll.getViewport().setBackground(Theme.WHITE);
-        rowsCard.add(rowsScroll, BorderLayout.CENTER);
+        // NO inner JScrollPane: the rows expand naturally and the single
+        // outer page scroll handles all scrolling (fixes wheel trapping)
+        rowsCard.add(rowsPanel, BorderLayout.CENTER);
 
         JPanel chartAndRows = new JPanel(new GridLayout(1, 2, 16, 0));
         chartAndRows.setOpaque(false);
@@ -157,10 +160,9 @@ public class BreakdownPanel extends JPanel {
         historyArea.setForeground(Theme.INK);
         historyArea.setLineWrap(true);
         historyArea.setWrapStyleWord(true);
-        JScrollPane histScroll = new JScrollPane(historyArea);
-        histScroll.setBorder(BorderFactory.createLineBorder(Theme.HAIRLINE));
-        histScroll.getVerticalScrollBar().setUnitIncrement(16);
-        historyCard.add(histScroll, BorderLayout.CENTER);
+        // NO inner JScrollPane: the area expands to fit all rows so the
+        // outer page scroll is the only scroller (never trapped)
+        historyCard.add(historyArea, BorderLayout.CENTER);
 
         content.add(historyCard, BorderLayout.SOUTH);
         return content;
@@ -189,17 +191,19 @@ public class BreakdownPanel extends JPanel {
         return value;
     }
 
-    // Switches between Expense and Income views.
+    // Switches between Expense and Income views - all UI work batched on
+    // the EDT with a single revalidate/repaint pass.
     private void switchType(boolean expense) {
-        showingExpense = expense;
-        // highlight the active toggle: coral pill for expenses, mint-ish
-        // ghost styling stays for the inactive one
-        expenseToggle.setBackground(expense ? Theme.CORAL : Theme.WHITE);
-        expenseToggle.setForeground(expense ? Color.WHITE : Theme.INK);
-        incomeToggle.setBackground(!expense ? Theme.MINT : Theme.WHITE);
-        incomeToggle.setForeground(!expense ? Color.WHITE : Theme.INK);
-        incomeToggle.setOpaque(false);
-        refreshData();
+        SwingUtilities.invokeLater(() -> {
+            showingExpense = expense;
+            // highlight the active toggle
+            expenseToggle.setBackground(expense ? Theme.CORAL : Theme.WHITE);
+            expenseToggle.setForeground(expense ? Color.WHITE : Theme.INK);
+            incomeToggle.setBackground(!expense ? Theme.MINT : Theme.WHITE);
+            incomeToggle.setForeground(!expense ? Color.WHITE : Theme.INK);
+            incomeToggle.setOpaque(false);
+            refreshData();
+        });
     }
 
     // Recomputes totals + category shares from the plain transaction array.
