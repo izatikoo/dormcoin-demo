@@ -66,10 +66,11 @@ public class BreakdownPanel extends JPanel {
     private JPanel buildTopBar() {
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(Theme.CREAM);
-        top.setBorder(new EmptyBorder(16, 24, 8, 24));
+        // 18px top margin under the navbar, 16px bottom margin between the
+        // subtitle and the summary cards
+        top.setBorder(new EmptyBorder(18, 32, 16, 32));
 
-
-        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 2));
+        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 4));
         titles.setOpaque(false);
         JLabel title = new JLabel("Transactions Breakdown");
         title.setFont(Theme.fontDisplay(26));
@@ -85,10 +86,13 @@ public class BreakdownPanel extends JPanel {
     private JPanel buildContent() {
         JPanel content = new JPanel(new BorderLayout(0, 16));
         content.setBackground(Theme.CREAM);
-        content.setBorder(new EmptyBorder(8, 24, 24, 24));
+        // 16px top gap after the toggles, generous side/bottom padding
+        content.setBorder(new EmptyBorder(16, 32, 28, 32));
 
-        // summary card row: Total Expense | Total Income | toggle pills
-        JPanel summary = new JPanel(new BorderLayout(16, 0));
+        // summary card row: Total Expense | Total Income, then the
+        // toggle pills on their own line BELOW the cards (18px gap),
+        // then a 16px gap before the chart / rows cards
+        JPanel summary = new JPanel(new BorderLayout(16, 18));
         summary.setOpaque(false);
 
         JPanel cards = new JPanel(new GridLayout(1, 2, 16, 0));
@@ -97,8 +101,8 @@ public class BreakdownPanel extends JPanel {
         incomeValue = summaryCard(cards, "TOTAL INCOME", Theme.MINT, Color.WHITE);
         summary.add(cards, BorderLayout.CENTER);
 
-        // toggle pills on the right
-        JPanel toggles = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        // toggle pills below the cards, 10px horizontal gap between them
+        JPanel toggles = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         toggles.setOpaque(false);
         expenseToggle = Theme.actionPill("Expense");
         incomeToggle = Theme.ghostPill("Income", Theme.SKY);
