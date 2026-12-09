@@ -437,17 +437,13 @@ public class BreakdownPanel extends JPanel {
                 return;
             }
 
-            // ----- geometry: ring fills the card with padding, badges fit
-            // ON the ring stroke, never bigger than the hole -----
-            // fixed geometry so Expense and Income charts render at the
+            // ----- geometry: fixed so Expense and Income charts render at the
             // exact same size when toggling (no dependency on data count)
-            int pad = 46;
+            int pad = 74;   // room for emoji + name labels outside the ring
             int outer = Math.min(w, h) - pad * 2;
             outer = Math.max(240, outer);       // fixed floor for both modes
             int cx = w / 2, cy = h / 2;         // ring center = card center
             int thickness = outer / 4;          // donut ring thickness
-            int badgeR = 17;                    // ~34px bubble: only slightly
-                                                // bigger than the 30px list icons
 
             double start = 90;                  // 12 o'clock, clockwise
             for (int i = 0; i < activeNames.length; i++) {
@@ -463,29 +459,36 @@ public class BreakdownPanel extends JPanel {
                 start += sweep;
             }
 
-            // badges drawn AFTER all slices so they sit on top cleanly
+            // clean labels OUTSIDE the ring at each slice's midpoint:
+            // line 1 = emoji, line 2 = category name in navy bold.
+            // No circles/bubbles - the colored ring stays fully visible.
+            Font nameFont = Theme.fontDisplay(11);
+            Font emojiFont = new Font("SansSerif", Font.PLAIN, 16);
             double mid = 90;
             for (int i = 0; i < activeNames.length; i++) {
                 double sweep = -360.0 * activeTotals[i] / grandTotal;
                 mid += sweep / 2;
                 double angle = Math.toRadians(mid);
-                double bx = cx + rMidFor(outer, thickness) * Math.cos(angle);
-                double by = cy - rMidFor(outer, thickness) * Math.sin(angle);
 
-                g2.setColor(Color.WHITE);
-                g2.fillOval((int) bx - badgeR, (int) by - badgeR,
-                        badgeR * 2, badgeR * 2);
-                g2.setColor(Theme.HAIRLINE);
-                g2.drawOval((int) bx - badgeR, (int) by - badgeR,
-                        badgeR * 2, badgeR * 2);
+                // anchor just outside the ring edge
+                double lx = cx + (outer / 2.0 + 12) * Math.cos(angle);
+                double ly = cy - (outer / 2.0 + 12) * Math.sin(angle);
 
+                // line 1: emoji centered on the anchor
+                g2.setFont(emojiFont);
                 String emoji = Theme.categoryEmoji(activeNames[i]);
-                int emojiSize = (int) (badgeR * 1.05);
-                g2.setFont(new Font("SansSerif", Font.PLAIN, emojiSize));
-                FontMetrics fm = g2.getFontMetrics();
+                FontMetrics em = g2.getFontMetrics();
                 g2.drawString(emoji,
-                        (int) (bx - fm.stringWidth(emoji) / 2.0),
-                        (int) (by + fm.getAscent() / 2.0 - 1));
+                        (int) (lx - em.stringWidth(emoji) / 2.0),
+                        (int) ly);
+
+                // line 2: category name underneath, deep navy bold
+                g2.setFont(nameFont);
+                g2.setColor(Theme.INK);
+                FontMetrics nm = g2.getFontMetrics();
+                g2.drawString(activeNames[i],
+                        (int) (lx - nm.stringWidth(activeNames[i]) / 2.0),
+                        (int) (ly + nm.getAscent() + 1));
                 mid += sweep / 2;
             }
 
