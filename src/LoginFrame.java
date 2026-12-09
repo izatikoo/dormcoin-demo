@@ -174,18 +174,15 @@ public class LoginFrame extends JFrame {
         gbc.gridy++;
         gbc.gridwidth = 2;
         gbc.insets = new Insets(20, 0, 8, 0);
-        JPanel buttonRow = new JPanel(new GridBagLayout());
+        // centered button row: coral Login + sky-blue Register
+        JPanel buttonRow = new JPanel(new java.awt.FlowLayout(
+                java.awt.FlowLayout.CENTER, 16, 0));
         buttonRow.setOpaque(false);
-        JButton loginBtn = Theme.actionPill("Login");
-        JButton registerBtn = Theme.ghostPill("Register (Student)", Theme.GREEN);
-        GridBagConstraints btnGbc = new GridBagConstraints();
-        btnGbc.gridx = 0;
-        btnGbc.weightx = 1;
-        btnGbc.fill = GridBagConstraints.HORIZONTAL;
-        buttonRow.add(loginBtn, btnGbc);
-        btnGbc.gridx = 1;
-        btnGbc.insets = new Insets(0, 8, 0, 0);
-        buttonRow.add(registerBtn, btnGbc);
+        JButton loginBtn = Theme.centeredPill("Login", Theme.CORAL, Color.WHITE);
+        JButton registerBtn = Theme.centeredPill("Register (Student)",
+                Theme.SKY, Color.WHITE);
+        buttonRow.add(loginBtn);
+        buttonRow.add(registerBtn);
         card.add(buttonRow, gbc);
 
         gbc.gridy++;

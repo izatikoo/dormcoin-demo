@@ -363,6 +363,13 @@ public final class Theme {
         return pill(text, WHITE, INK, null);
     }
 
+    // Filled pill with CENTERED text (used on the login card).
+    public static JButton centeredPill(String text, Color bg, Color fg) {
+        JButton button = pill(text, bg, fg, null);
+        button.setHorizontalAlignment(SwingConstants.CENTER);
+        return button;
+    }
+
     // Filled action pill - coral for the main action, no dot.
     public static JButton actionPill(String text) {
         return pill(text, CORAL, WHITE, null);
