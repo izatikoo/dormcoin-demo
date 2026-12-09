@@ -192,14 +192,16 @@ public final class Theme {
         return button;
     }
 
-    // Light ghost pill with a chromatic dot (nav / secondary actions).
+    // Light ghost pill (nav / secondary actions). The chromatic dot
+    // parameter is kept for older callers but is no longer drawn, so the
+    // dot never overlaps the button text.
     public static JButton ghostPill(String text, Color dot) {
-        return pill(text, WHITE, INK, dot);
+        return pill(text, WHITE, INK, null);
     }
 
-    // Filled action pill - coral for the main action, with a white dot.
+    // Filled action pill - coral for the main action, no dot.
     public static JButton actionPill(String text) {
-        return pill(text, CORAL, WHITE, WHITE);
+        return pill(text, CORAL, WHITE, null);
     }
 
     // Circular accent button (e.g. the Fresh Grass green menu button).

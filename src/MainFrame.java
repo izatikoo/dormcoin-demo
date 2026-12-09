@@ -62,7 +62,8 @@ public class MainFrame extends JFrame {
         Theme.init();
 
         setTitle("Personal Finance System - Main Menu");
-        setSize(760, 560);
+        setSize(1100, 780);                       // roomy default
+        setMinimumSize(new java.awt.Dimension(1050, 720));  // never clip
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);  // center on screen
         buildLayout();
@@ -121,10 +122,11 @@ public class MainFrame extends JFrame {
         navPill.add(goalBtn);
         navPill.add(advisorBtn);
 
-        // Fresh Grass circular menu button before the CTA
-        navPill.add(Theme.circleButton(Theme.GREEN, Theme.INK, 40));
+        // Fresh Grass circular menu button - opens a quick-action popup
+        JButton menuBtn = Theme.circleButton(Theme.GREEN, Theme.INK, 40);
+        navPill.add(menuBtn);
 
-        // main action: coral pill with a white dot
+        // main action: coral pill
         JButton logoutBtn = Theme.actionPill("Logout");
         navPill.add(logoutBtn);
 
@@ -164,6 +166,7 @@ public class MainFrame extends JFrame {
         goalBtn.addActionListener(e -> openPanel("Goals"));
         advisorBtn.addActionListener(e -> openPanel("Advisor"));
         logoutBtn.addActionListener(e -> doLogout());
+        menuBtn.addActionListener(e -> showMenuPopup(menuBtn));
 
         // ----- bottom: live transaction panel (add form + list) -----
         transactionPanel = new TransactionPanel(financeSystem, fileManager);
@@ -178,39 +181,67 @@ public class MainFrame extends JFrame {
         canvas.add(center, BorderLayout.CENTER);
     }
 
-    // Builds the white KPI cards: Transactions / Income / Expense / Balance.
-    // Balance total uses the signature tight tracking at large scale.
+    // Builds the 4 fully colored KPI cards: Income / Expense / Balance /
+    // Transactions. Each card is a solid pastel panel from STYLE_GUIDE.md
+    // with contrasting text - no tiny dots.
     private JPanel buildKpiRow() {
         JPanel row = new JPanel(new java.awt.GridLayout(1, 4, 16, 0));
         row.setOpaque(false);
 
-        incomeValue = kpiCard(row, "Total Income", Theme.GREEN);
-        expenseValue = kpiCard(row, "Total Expense", Theme.CORAL);
-        balanceValue = kpiCard(row, "Balance", Theme.BLUE);
-        countValue = kpiCard(row, "Transactions", Theme.YELLOW);
+        incomeValue = kpiCard(row, "Total Income", Theme.GREEN, Theme.INK);
+        expenseValue = kpiCard(row, "Total Expense", Theme.CORAL, Theme.WHITE);
+        balanceValue = kpiCard(row, "Balance", Theme.BLUE, Theme.WHITE);
+        countValue = kpiCard(row, "Transactions", Theme.YELLOW, Theme.INK);
         return row;
     }
 
-    // One white rounded KPI card with a muted label and an oversized value.
-    private JLabel kpiCard(JPanel row, String title, Color dotColor) {
-        JPanel card = Theme.card();
+    // One fully colored rounded KPI card: solid pastel fill, muted darker
+    // label on top and an oversized value below, all in a contrasting color.
+    private JLabel kpiCard(JPanel row, String title, Color fill, Color fg) {
+        JPanel card = Theme.surface(fill, Theme.RADIUS_SMALL, false);
         card.setLayout(new BorderLayout());
         card.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
+        JLabel titleLabel = new JLabel(title.toUpperCase());
+        titleLabel.setFont(Theme.fontMedium(14));
+        titleLabel.setForeground(new java.awt.Color(
+                (fg.getRed() + Theme.CREAM.getRed()) / 2,
+                (fg.getGreen() + Theme.CREAM.getGreen()) / 2,
+                (fg.getBlue() + Theme.CREAM.getBlue()) / 2));
+
         JLabel value = new JLabel("RM 0.00");
         value.setFont(Theme.fontMedium(30));
-        value.setForeground(Theme.INK);
+        value.setForeground(fg);
 
-        JPanel header = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
-        header.setOpaque(false);
-        header.add(new JLabel(Theme.circleIcon(dotColor, 10)));
-        JLabel titleLabel = Theme.mutedLabel(title, 15);
-        header.add(titleLabel);
-
-        card.add(header, BorderLayout.NORTH);
+        card.add(titleLabel, BorderLayout.NORTH);
         card.add(value, BorderLayout.CENTER);
         row.add(card);
         return value;
+    }
+
+    // Quick-action popup for the green menu button: Refresh / Profile /
+    // Logout, shown just below the button.
+    private void showMenuPopup(JButton menuBtn) {
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+        javax.swing.JMenuItem refresh = new javax.swing.JMenuItem("Refresh");
+        javax.swing.JMenuItem profile = new javax.swing.JMenuItem("Profile");
+        javax.swing.JMenuItem logout = new javax.swing.JMenuItem("Logout");
+
+        refresh.addActionListener(e -> refreshSummary());
+        profile.addActionListener(e -> {
+            User u = financeSystem.getCurrentUser();
+            JOptionPane.showMessageDialog(this,
+                    u.getWelcomeMessage() + "\n\n" + u.toString()
+                    + "\nStudents registered: " + financeSystem.countStudents(),
+                    "Profile", JOptionPane.PLAIN_MESSAGE);
+        });
+        logout.addActionListener(e -> doLogout());
+
+        menu.add(refresh);
+        menu.add(profile);
+        menu.addSeparator();
+        menu.add(logout);
+        menu.show(menuBtn, 0, menuBtn.getHeight() + 4);
     }
 
     // Fills in the welcome message, role details and balance summary.

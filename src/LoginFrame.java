@@ -34,9 +34,9 @@ public class LoginFrame extends JFrame {
         Theme.init();
 
         setTitle("Personal Finance System - Login");
-        setSize(460, 480);
+        setSize(900, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(null);  // window centered on screen
 
         // cream canvas is the page background
         JPanel canvas = new JPanel(new GridBagLayout());
@@ -47,6 +47,7 @@ public class LoginFrame extends JFrame {
         JPanel card = Theme.card();
         card.setLayout(new GridBagLayout());
         card.setBorder(javax.swing.BorderFactory.createEmptyBorder(30, 30, 30, 30));
+        card.setPreferredSize(new java.awt.Dimension(520, 380));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -111,8 +112,10 @@ public class LoginFrame extends JFrame {
         gbc.insets = new Insets(16, 0, 0, 0);
         card.add(Theme.mutedLabel("Personal Finance System", 13), gbc);
 
+        // GridBagLayout centers the card horizontally AND vertically
         GridBagConstraints canvasGbc = new GridBagConstraints();
-        canvasGbc.fill = GridBagConstraints.HORIZONTAL;
+        canvasGbc.anchor = GridBagConstraints.CENTER;
+        canvasGbc.fill = GridBagConstraints.NONE;
         canvas.add(card, canvasGbc);
         add(canvas, BorderLayout.CENTER);
 

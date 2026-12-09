@@ -20,8 +20,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.io.IOException;
+import java.time.LocalDate;
 
 public class TransactionPanel extends JPanel {
 
@@ -33,7 +36,7 @@ public class TransactionPanel extends JPanel {
     private JComboBox<String> categoryBox;
     private JTextField dateField = new JTextField(10);     // e.g. 2026-12-09
     private JTextField amountField = new JTextField(10);
-    private JTextField noteField = new JTextField(20);
+    private JTextField noteField = new JTextField(24);
 
     private JTextArea listArea = new JTextArea(12, 46);
 
@@ -47,6 +50,9 @@ public class TransactionPanel extends JPanel {
 
         categoryBox = new JComboBox<>(Transaction.CATEGORIES);
 
+        // pre-fill the date with today so users just tweak it if needed
+        dateField.setText(LocalDate.now().toString());
+
         add(buildFormCard(), BorderLayout.NORTH);
         add(buildListCard(), BorderLayout.CENTER);
 
@@ -54,28 +60,41 @@ public class TransactionPanel extends JPanel {
     }
 
     // ---------- form card ----------
+    // Clean 4-column grid: each label sits directly above its own input.
+    //   Row 1: Type | Category | Date | Amount
+    //   Row 2: Note (wide) ... + coral Add Transaction button
     private JPanel buildFormCard() {
         JPanel card = Theme.card();
-        card.setLayout(new GridLayout(3, 5, 8, 8));
+        card.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 10, 6, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
 
-        card.add(Theme.mutedLabel("Type", 13));
-        card.add(Theme.mutedLabel("Category", 13));
-        card.add(Theme.mutedLabel("Date (YYYY-MM-DD)", 13));
-        card.add(Theme.mutedLabel("Amount (RM)", 13));
-        card.add(Theme.mutedLabel("Note", 13));
+        // ----- row 1: labels -----
+        gbc.gridy = 0;
+        gbc.gridx = 0; card.add(Theme.mutedLabel("Type", 13), gbc);
+        gbc.gridx = 1; card.add(Theme.mutedLabel("Category", 13), gbc);
+        gbc.gridx = 2; card.add(Theme.mutedLabel("Date (YYYY-MM-DD)", 13), gbc);
+        gbc.gridx = 3; card.add(Theme.mutedLabel("Amount (RM)", 13), gbc);
 
-        card.add(typeBox);
-        card.add(categoryBox);
+        // ----- row 2: inputs (each under its own label) -----
+        gbc.gridy = 1;
         Theme.styleInput(dateField);
         Theme.styleInput(amountField);
-        Theme.styleInput(noteField);
-        card.add(dateField);
-        card.add(amountField);
-        card.add(noteField);
+        gbc.gridx = 0; gbc.weightx = 0.6; card.add(typeBox, gbc);
+        gbc.gridx = 1; card.add(categoryBox, gbc);
+        gbc.gridx = 2; card.add(dateField, gbc);
+        gbc.gridx = 3; card.add(amountField, gbc);
 
-        // second row: the add button spans under the fields
+        // ----- row 3: note label + wide field, button at the end -----
+        gbc.gridy = 2;
+        gbc.gridx = 0; card.add(Theme.mutedLabel("Note", 13), gbc);
+        gbc.gridx = 1; gbc.gridwidth = 2; card.add(noteField, gbc);
+        gbc.gridwidth = 1;
+        gbc.gridx = 3; gbc.weightx = 0.0; gbc.fill = GridBagConstraints.NONE;
         JButton addBtn = Theme.actionPill("Add Transaction");
-        card.add(addBtn);
+        card.add(addBtn, gbc);
 
         addBtn.addActionListener(e -> addTransaction());
         return card;

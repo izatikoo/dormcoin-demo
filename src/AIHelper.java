@@ -18,7 +18,7 @@ public class AIHelper {
                 + escape(prompt) + "\"}]}";
 
         try {
-            HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection con = (HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
             con.setRequestMethod("POST");
             con.setConnectTimeout(10000);
             con.setReadTimeout(30000);
