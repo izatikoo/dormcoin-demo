@@ -140,14 +140,78 @@ public class AdvisorPanel extends JPanel {
         return row;
     }
 
-    // Coral Get Advice pill, neatly aligned below the question row; it
-    // refreshes the offline DormCoin summary anytime.
+    // Coral Get Advice pill with a compact Set API Key pill beside it
+    // (10px horizontal gap); Get Advice refreshes the offline summary
+    // anytime, Set API Key saves the Gemini key to config.txt.
     private JPanel getAdviceRow() {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 12));
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
         row.setOpaque(false);
         getAdviceButton = Theme.actionPill("Get Advice");
+        JButton setKey = Theme.pill("Set API Key", Theme.SKY, Theme.WHITE, null);
+        setKey.addActionListener(e -> saveApiKey());
         row.add(getAdviceButton);
+        row.add(setKey);
         return row;
+    }
+
+    // Asks for the Gemini key, writes config.txt (project-root style path
+    // relative to the working directory, the same first candidate AIService
+    // reads), and confirms live AI is enabled. Cancel/blank = no changes.
+    private void saveApiKey() {
+        String key = JOptionPane.showInputDialog(this,
+                "Enter your Google Gemini API Key (starts with AIza...):",
+                "Set API Key", JOptionPane.PLAIN_MESSAGE);
+        if (key == null) return;  // Cancel - leave config.txt untouched
+        key = key.trim();
+        if (key.isEmpty()) return;
+
+        java.io.File configFile = new java.io.File("config.txt");
+        String modelLine;
+        if (configFile.exists()) {
+            // keep whatever model the existing config already uses
+            String existing = readModelLine(configFile);
+            modelLine = (existing != null) ? existing
+                    : "GEMINI_MODEL=" + workingDefaultModel();
+        } else {
+            modelLine = "GEMINI_MODEL=" + workingDefaultModel();
+        }
+
+        try (java.io.FileWriter w = new java.io.FileWriter(configFile)) {
+            w.write("GEMINI_API_KEY=" + key + "\n" + modelLine + "\n");
+        } catch (java.io.IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not write config.txt: " + ex.getMessage(),
+                    "Set API Key", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        JOptionPane.showMessageDialog(this,
+                "Gemini API key saved to config.txt! Live AI is ready to use.",
+                "Set API Key", JOptionPane.INFORMATION_MESSAGE);
+        output.setText(output.getText()
+                + "\n\n--- Live AI enabled: Gemini API key saved to config.txt ---");
+    }
+
+    // Reads the GEMINI_MODEL=... line from an existing config.txt, or null.
+    private String readModelLine(java.io.File configFile) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.FileReader(configFile))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (line.trim().startsWith("GEMINI_MODEL=")) {
+                    return line.trim();
+                }
+            }
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        return null;
+    }
+
+    // The model that currently works with new Gemini keys (gemini-2.5-flash
+    // is retired for new keys and returns 404).
+    private String workingDefaultModel() {
+        return "gemini-3.5-flash-lite";
     }
 
     // ---- offline summary (fallback + the text shown when the window opens) ----
