@@ -114,7 +114,7 @@ public class LoginFrame extends JFrame {
         JPanel brandBox = new JPanel(new java.awt.FlowLayout(
                 java.awt.FlowLayout.CENTER, 12, 0));
         brandBox.setOpaque(false);
-        JLabel logo = new JLabel(Theme.loadLogo(44));
+        javax.swing.JComponent logo = Theme.loadLogo(44);
         logo.setOpaque(false);
         brandBox.add(logo);
         JLabel brandName = new JLabel("DormCoin");

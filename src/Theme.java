@@ -109,53 +109,91 @@ public final class Theme {
         return display.deriveFont(Font.BOLD, (float) size);
     }
 
-    // Loads the DormCoin logo (Image.jpeg) scaled smoothly, keeping its
-    // aspect ratio so nothing is cropped or stretched. Checks the project
-    // root AND src/ so it loads regardless of working directory.
-    // Falls back to a drawn coin if the file is missing.
-    public static Icon loadLogo(int height) {
-        // app can be started from the project root OR from src/
-        String[] candidates = { "Image.jpeg", "src/Image.jpeg", "../Image.jpeg",
-                "dormcoin_logo.png", "src/dormcoin_logo.png", "../dormcoin_logo.png" };
-        for (String path : candidates) {
-            File f = new File(path);
-            if (f.exists()) {
-                ImageIcon raw = new ImageIcon(f.getAbsolutePath());
-                if (raw.getIconWidth() > 0) {
-                    // preserve aspect ratio: scale by height
-                    int w = raw.getIconWidth(), h = raw.getIconHeight();
-                    int scaledW = Math.max(1, Math.round((float) w * height / h));
-                    Image scaled = raw.getImage().getScaledInstance(
-                            scaledW, height, Image.SCALE_SMOOTH);
-                    return new ImageIcon(scaled);
+    // Loads the DormCoin logo (Image.jpeg) RETINA-SHARP: the full-
+    // resolution BufferedImage is kept in memory and drawn at paint time
+    // with bicubic interpolation, so macOS Retina displays get a crisp
+    // render instead of a pre-downscaled pixelated ImageIcon. Aspect
+    // ratio is preserved and the background is transparent.
+    // Checks project root AND src/ so it loads from any working directory.
+    private static java.awt.image.BufferedImage logoImage;
+
+    public static JComponent loadLogo(int height) {
+        // load the full-resolution image once and cache it
+        if (logoImage == null) {
+            String[] candidates = { "Image.jpeg", "src/Image.jpeg", "../Image.jpeg",
+                    "dormcoin_logo.png", "src/dormcoin_logo.png", "../dormcoin_logo.png" };
+            for (String path : candidates) {
+                File f = new File(path);
+                if (f.exists()) {
+                    try {
+                        logoImage = javax.imageio.ImageIO.read(f);
+                        break;
+                    } catch (java.io.IOException e) {
+                        // try the next candidate path
+                    }
                 }
             }
         }
+
+        final int targetH = height;
+        if (logoImage != null) {
+            // transparent holder; the full-res image is drawn fresh on every
+            // paint with quality hints - sharp at any screen DPI
+            JComponent holder = new JComponent() {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    if (logoImage == null) return;
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                            RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    g2.setRenderingHint(RenderingHints.KEY_RENDERING,
+                            RenderingHints.VALUE_RENDER_QUALITY);
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                            RenderingHints.VALUE_ANTIALIAS_ON);
+                    // scale to target height, keep aspect ratio
+                    int imgW = logoImage.getWidth(), imgH = logoImage.getHeight();
+                    int drawH = targetH;
+                    int drawW = Math.max(1, Math.round((float) imgW * drawH / imgH));
+                    g2.drawImage(logoImage,
+                            (getWidth() - drawW) / 2, (getHeight() - drawH) / 2,
+                            drawW, drawH, null);
+                    g2.dispose();
+                }
+            };
+            holder.setOpaque(false);  // blends with the card / navbar
+            int imgW = logoImage.getWidth(), imgH = logoImage.getHeight();
+            int drawW = Math.max(1, Math.round((float) imgW * targetH / imgH));
+            holder.setPreferredSize(new Dimension(drawW, targetH));
+            return holder;
+        }
         // fallback: a drawn DormCoin coin (warm gold circle, navy D)
-        return new Icon() {
-            public int getIconWidth() { return height; }
-            public int getIconHeight() { return height; }
-            public void paintIcon(Component c, Graphics g, int x, int y) {
+        JComponent coin = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
+                int s = Math.min(getWidth(), getHeight());
+                int x = (getWidth() - s) / 2, y = (getHeight() - s) / 2;
                 g2.setColor(GOLD);
-                g2.fillOval(x, y, height, height);
+                g2.fillOval(x, y, s, s);
                 g2.setColor(new Color(0xE0A928));  // darker gold rim
-                g2.fillOval(x + height / 8, y + height / 8,
-                        height * 3 / 4, height * 3 / 4);
+                g2.fillOval(x + s / 8, y + s / 8, s * 3 / 4, s * 3 / 4);
                 g2.setColor(GOLD);
-                g2.fillOval(x + height / 5, y + height / 5,
-                        height * 3 / 5, height * 3 / 5);
+                g2.fillOval(x + s / 5, y + s / 5, s * 3 / 5, s * 3 / 5);
                 g2.setColor(INK);
-                g2.setFont(fontDisplay((int) (height * 0.45)));
+                g2.setFont(fontDisplay((int) (s * 0.45)));
                 FontMetrics fm = g2.getFontMetrics();
                 String d = "D";
-                g2.drawString(d, x + (height - fm.stringWidth(d)) / 2,
-                        y + (height + fm.getAscent() - fm.getDescent()) / 2);
+                g2.drawString(d, x + (s - fm.stringWidth(d)) / 2,
+                        y + (s + fm.getAscent() - fm.getDescent()) / 2);
                 g2.dispose();
             }
         };
+        coin.setOpaque(false);
+        coin.setPreferredSize(new Dimension(
+                Math.round(height * 1.4f), height));  // matches logo aspect
+        return coin;
     }
 
     // Inter 400/500: prefer bundled TTFs, then a system-installed Inter,

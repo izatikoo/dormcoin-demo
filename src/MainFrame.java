@@ -97,7 +97,7 @@ public class MainFrame extends JFrame {
         navPill.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
 
         // DormCoin logo image (falls back to a drawn coin if file missing)
-        JLabel logo = new JLabel(Theme.loadLogo(40));
+        javax.swing.JComponent logo = Theme.loadLogo(40);
         logo.setOpaque(false);
         navPill.add(logo);
 
