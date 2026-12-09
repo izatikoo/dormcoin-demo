@@ -150,37 +150,43 @@ public class GoalPanel extends JPanel {
         }
     }
 
-    // Rebuilds the progress card: saved (income - expense) vs target.
+    // Rebuilds the bottom progress card: totalSaved = |amount| summed over
+    // ALL Savings-category transactions (Income or Expense), vs the target.
     public void refreshGoal() {
         progressArea.removeAll();
 
-        String month = system.getGoalMonth();
+        String targetDate = system.getGoalMonth();   // full dd/MM/yyyy
         JPanel card = Theme.card();
         card.setLayout(new BorderLayout(10, 10));
         card.setBorder(new EmptyBorder(24, 30, 24, 30));
 
-        if (month.isEmpty()) {
+        if (targetDate.isEmpty()) {
             card.add(Theme.mutedLabel(
                     "No goal yet - set your first savings target above!", 14),
                     BorderLayout.NORTH);
         } else {
-            double target = system.getGoalTarget(month);
-            // "saved" = the user's whole balance right now
-            double saved = 0;
+            double target = system.getGoalTarget(targetDate);
+            // live totalSaved: |amount| of every Savings-category transaction
+            double totalSaved = 0;
             Transaction[] all = system.getTransactions();
             for (int i = 0; i < system.getTransactionCount(); i++) {
-                saved += all[i].getSignedAmount();  // polymorphic
+                if (all[i].getCategory().trim().equalsIgnoreCase("Savings")) {
+                    totalSaved += Math.abs(all[i].getAmount());
+                }
             }
             int percent = target > 0 ? (int) Math.min(100, Math.max(0,
-                    (saved / target) * 100)) : 0;
+                    (totalSaved / target) * 100)) : 0;
 
             JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
             top.setOpaque(false);
-            JLabel title = new JLabel("Goal " + month);
+            JLabel title = new JLabel("Target " + targetDate);
             title.setFont(Theme.fontMedium(15));
             title.setForeground(Theme.INK);
             top.add(title);
-            top.add(Theme.mutedLabel("RM " + String.format("%.2f", saved)
+            top.add(Theme.mutedLabel("RM " + String.format("%.2f", totalSaved)
+                    + " of RM " + String.format("%.2f", target)
+                    + " (" + percent + "%)", 13));
+            top.add(Theme.mutedLabel("RM " + String.format("%.2f", totalSaved)
                     + " of RM " + String.format("%.2f", target)
                     + " (" + percent + "%)", 13));
             if (percent >= 100) {

@@ -294,20 +294,19 @@ public class MainFrame extends JFrame {
             return;
         }
         double target = financeSystem.getGoalTarget(targetDate);
-        // saved = |amount| summed over ALL Savings-category transactions
-        // (Income or Expense); falls back to plain balance if none exist
-        double saved = financeSystem.totalSavings();
-        if (saved == 0) {
-            Transaction[] all = financeSystem.getTransactions();
-            for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
-                saved += all[i].getSignedAmount();
+        // live totalSaved: loop the Transaction[] array and sum
+        // Math.abs(amount) for every Savings-category transaction
+        double totalSaved = 0;
+        Transaction[] all = financeSystem.getTransactions();
+        for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
+            if (all[i].getCategory().trim().equalsIgnoreCase("Savings")) {
+                totalSaved += Math.abs(all[i].getAmount());
             }
-            if (saved < 0) saved = 0;
         }
         int percent = target > 0 ? (int) Math.min(100,
-                Math.max(0, saved / target * 100)) : 0;
+                Math.max(0, totalSaved / target * 100)) : 0;
         goalCardLabel.setText("Target " + targetDate + " - RM "
-                + String.format("%.2f", saved) + " of RM "
+                + String.format("%.2f", totalSaved) + " of RM "
                 + String.format("%.2f", target));
         goalCardBar.setValue(percent);
         goalCardBar.setString(percent + "%"

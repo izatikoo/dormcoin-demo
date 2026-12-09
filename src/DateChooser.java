@@ -181,21 +181,23 @@ public class DateChooser extends JPanel {
 
         for (int day = 1; day <= maxDay; day++) {
             cursor.set(Calendar.DAY_OF_MONTH, day);
-            boolean isToday = today.get(Calendar.YEAR) == cursor.get(Calendar.YEAR)
-                    && today.get(Calendar.MONTH) == cursor.get(Calendar.MONTH)
-                    && today.get(Calendar.DAY_OF_MONTH) == day;
-            boolean isSelected = selected != null
-                    && sameDay(cursor, selected);
+
+            // blue box marks the SELECTED date (what the field shows),
+            // not today's date. selected is updated immediately on click
+            // so reopening the popup highlights the new day.
+            boolean isSelected = selected != null && sameDay(cursor, selected);
 
             final int selectedDay = day;   // capture THIS day for the lambda
             JButton b = dayButton(String.valueOf(selectedDay));
-            if (isToday || isSelected) {
+            if (isSelected) {
                 b.setBackground(Theme.SKY);
                 b.setForeground(Color.WHITE);
                 b.setOpaque(true);
+                b.setFont(Theme.fontMedium(13));  // bold white text
             }
             b.addActionListener(e -> {
-                // set the exact day clicked (no shared cursor mutation)
+                // set the exact day clicked IMMEDIATELY (so reopening the
+                // popup highlights it), then close just the popup
                 Calendar picked = Calendar.getInstance();
                 picked.setTime(current.getTime());
                 picked.set(Calendar.DAY_OF_MONTH, selectedDay);
