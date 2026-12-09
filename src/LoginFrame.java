@@ -95,8 +95,11 @@ public class LoginFrame extends JFrame {
         card.add(userLabel, gbc);
 
         gbc.gridx = 1;
+        gbc.weightx = 1.0;                       // stretch the input column
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(0, 0, 8, 0);
         Theme.styleInput(usernameField);
+        usernameField.setColumns(18);            // minimum sensible width
         card.add(usernameField, gbc);
 
         gbc.gridx = 0;
@@ -106,8 +109,11 @@ public class LoginFrame extends JFrame {
         card.add(passLabel, gbc);
 
         gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(8, 0, 8, 0);
         Theme.styleInput(passwordField);
+        passwordField.setColumns(18);
         card.add(passwordField, gbc);
 
         // actions: coral pill is the main action, ghost pill is secondary
@@ -208,7 +214,10 @@ public class LoginFrame extends JFrame {
             gbc.insets = new Insets(6, 0, 2, 0);
             card.add(Theme.mutedLabel(labels[i], 13), gbc);
             gbc.gridy++;
+            gbc.weightx = 1.0;
+            gbc.fill = GridBagConstraints.HORIZONTAL;
             gbc.insets = new Insets(0, 0, 6, 0);
+            inputs[i].setColumns(18);
             card.add(inputs[i], gbc);
         }
 

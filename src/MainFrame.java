@@ -195,9 +195,11 @@ public class MainFrame extends JFrame {
         cardsHolder.add(wrapInScroll(breakdownPanel, "Transactions Breakdown"),
                 "breakdown");
 
+        // frame layout: nav pill always on top, card views below it
         setLayout(new BorderLayout());
-        add(cardsHolder, BorderLayout.CENTER);
-        canvas.add(navPill, BorderLayout.NORTH);
+        canvas.add(navPill, BorderLayout.NORTH);   // navbar lives on canvas
+        canvas.add(cardsHolder, BorderLayout.CENTER);
+        add(canvas, BorderLayout.CENTER);          // canvas IS the frame body
         showCard("dashboard");
     }
 
