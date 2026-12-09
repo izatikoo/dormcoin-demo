@@ -1,2 +1,0 @@
-EXPENSE,1,koo,2026-12-09,7.0,Food,
-INCOME,2,koo,2026-12-09,10.0,Salary,
