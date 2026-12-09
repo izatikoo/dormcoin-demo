@@ -1,24 +1,33 @@
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 
-// ASSUMPTION: FinanceSystem has setSavingsGoal(double target, String month)
+// GoalPanel: set a savings target for a month and see the progress
+// (saved vs target in RM and %) as a modern progress card.
 //
-// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
-// white 50px card on cream, sandstone inputs, coral action pill, and a
-// sandstone-track goal progress bar with a Fresh Grass fill.
+// Styled with the DormCoin design system: cream canvas, white rounded
+// cards, sky-blue progress fill, plain arrays only.
+//
+// ASSUMPTION: FinanceSystem has setSavingsGoal(double target, String month)
 public class GoalPanel extends JPanel {
+
+    private FinanceSystem system;
     private JTextField targetField = new JTextField(10);
-    private JTextField monthField = new JTextField(10);
-    private JProgressBar goalBar = buildGoalBar();
+    private JSpinner monthSpinner;   // month picker (yyyy-MM), defaults to now
+    private JPanel progressArea;
 
     public GoalPanel(FinanceSystem system) {
+        this.system = system;
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        // white rounded card holds the form
+        // ----- form card -----
         JPanel card = Theme.card();
         card.setLayout(new GridBagLayout());
-        card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+        card.setBorder(new EmptyBorder(28, 30, 28, 30));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -28,17 +37,17 @@ public class GoalPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
 
         JLabel title = new JLabel("My Savings Goals");
-        title.setFont(Theme.fontMedium(30));
+        title.setFont(Theme.fontDisplay(28));
         title.setForeground(Theme.INK);
         card.add(title, gbc);
 
         gbc.gridy++;
-        gbc.insets = new Insets(0, 0, 24, 0);
+        gbc.insets = new Insets(0, 0, 20, 0);
         card.add(Theme.mutedLabel("Set how much you want to save each month", 15), gbc);
 
         gbc.gridwidth = 1;
-        gbc.insets = new Insets(8, 0, 8, 8);
         gbc.gridy++;
+        gbc.insets = new Insets(8, 0, 8, 12);
         card.add(Theme.mutedLabel("Target amount (RM)", 15), gbc);
 
         gbc.gridx = 1;
@@ -46,76 +55,153 @@ public class GoalPanel extends JPanel {
         Theme.styleInput(targetField);
         card.add(targetField, gbc);
 
+        // month picker: spinner stepping by month, shown as yyyy-MM
         gbc.gridx = 0;
         gbc.gridy++;
-        gbc.insets = new Insets(8, 0, 8, 8);
-        card.add(Theme.mutedLabel("Month (e.g. 2026-12)", 15), gbc);
+        gbc.insets = new Insets(8, 0, 8, 12);
+        card.add(Theme.mutedLabel("Month", 15), gbc);
 
         gbc.gridx = 1;
         gbc.insets = new Insets(8, 0, 8, 0);
-        Theme.styleInput(monthField);
-        card.add(monthField, gbc);
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.DAY_OF_MONTH, 1);
+        monthSpinner = new JSpinner(new SpinnerDateModel(cal.getTime(), null, null,
+                Calendar.MONTH));
+        monthSpinner.setEditor(new JSpinner.DateEditor(monthSpinner, "yyyy-MM"));
+        card.add(monthSpinner, gbc);
 
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.gridwidth = 2;
-        gbc.insets = new Insets(20, 0, 0, 0);
+        gbc.insets = new Insets(18, 0, 0, 0);
         JButton save = Theme.actionPill("Set Goal");
         card.add(save, gbc);
 
         add(card, BorderLayout.NORTH);
 
-        // goal progress bar: sandstone track, Sky Pop fill
-        JPanel barPanel = Theme.surface(Theme.WHITE, Theme.RADIUS_SMALL, true);
-        barPanel.setLayout(new BorderLayout());
-        barPanel.setBorder(BorderFactory.createEmptyBorder(16, 21, 16, 21));
-        barPanel.add(goalBar, BorderLayout.CENTER);
-        add(barPanel, BorderLayout.SOUTH);
+        // ----- progress card -----
+        progressArea = new JPanel(new BorderLayout());
+        progressArea.setBackground(Theme.CREAM);
+        progressArea.setBorder(new EmptyBorder(16, 0, 0, 0));
 
-        save.addActionListener(e -> {
-            try {
-                double target = Double.parseDouble(targetField.getText().trim());
-                String month = monthField.getText().trim();
-                if (month.isEmpty()) throw new Exception("Please enter a month");
-                system.setSavingsGoal(target, month);
-                JOptionPane.showMessageDialog(this, "Goal saved!");
-                targetField.setText("");
-                monthField.setText("");
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Target must be a number",
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                // InvalidGoalException message shows here
-                JOptionPane.showMessageDialog(this, ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        JScrollPane scroll = new JScrollPane(progressArea);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(Theme.CREAM);
+        add(scroll, BorderLayout.CENTER);
+
+        save.addActionListener(e -> saveGoal());
     }
 
-    // Flat editorial progress bar: sandstone track, Sky Pop fill.
-    private JProgressBar buildGoalBar() {
-        JProgressBar bar = new JProgressBar() {
+    private void saveGoal() {
+        try {
+            double target = Double.parseDouble(targetField.getText().trim());
+            Date picked = (Date) monthSpinner.getValue();
+            String month = new SimpleDateFormat("yyyy-MM").format(picked);
+            system.setSavingsGoal(target, month);
+            JOptionPane.showMessageDialog(this, "Goal saved!");
+            targetField.setText("");
+            refreshGoal();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Target must be a number",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            // InvalidGoalException message shows here
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // Rebuilds the progress card: saved (income - expense) vs target.
+    public void refreshGoal() {
+        progressArea.removeAll();
+
+        String month = system.getGoalMonth();
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(10, 10));
+        card.setBorder(new EmptyBorder(24, 30, 24, 30));
+
+        if (month.isEmpty()) {
+            card.add(Theme.mutedLabel(
+                    "No goal yet - set your first savings target above!", 14),
+                    BorderLayout.NORTH);
+        } else {
+            double target = system.getGoalTarget(month);
+            // "saved" = the user's whole balance right now
+            double saved = 0;
+            Transaction[] all = system.getTransactions();
+            for (int i = 0; i < system.getTransactionCount(); i++) {
+                saved += all[i].getSignedAmount();  // polymorphic
+            }
+            int percent = target > 0 ? (int) Math.min(100, Math.max(0,
+                    (saved / target) * 100)) : 0;
+
+            JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+            top.setOpaque(false);
+            JLabel title = new JLabel("Goal " + month);
+            title.setFont(Theme.fontMedium(15));
+            title.setForeground(Theme.INK);
+            top.add(title);
+            top.add(Theme.mutedLabel("RM " + String.format("%.2f", saved)
+                    + " of RM " + String.format("%.2f", target)
+                    + " (" + percent + "%)", 13));
+            if (percent >= 100) {
+                top.add(statusBadge("REACHED", Theme.MINT));
+            } else {
+                top.add(statusBadge("IN PROGRESS", Theme.SKY));
+            }
+            card.add(top, BorderLayout.NORTH);
+
+            JProgressBar bar = new JProgressBar(0, 100) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                            RenderingHints.VALUE_ANTIALIAS_ON);
+                    int height = Math.min(12, getHeight());
+                    int y = (getHeight() - height) / 2;
+                    g2.setColor(Theme.SANDSTONE);
+                    g2.fillRoundRect(0, y, getWidth(), height, height, height);
+                    int w = (int) (getWidth() * Math.min(1.0, getPercentComplete()));
+                    if (w > 0) {
+                        g2.setColor(Theme.SKY);
+                        g2.fillRoundRect(0, y, w, height, height, height);
+                    }
+                    g2.dispose();
+                }
+            };
+            bar.setValue(percent);
+            bar.setOpaque(false);
+            bar.setBorderPainted(false);
+            bar.setStringPainted(false);
+            bar.setPreferredSize(new Dimension(400, 16));
+            card.add(bar, BorderLayout.CENTER);
+        }
+
+        progressArea.add(card, BorderLayout.NORTH);
+        progressArea.revalidate();
+        progressArea.repaint();
+    }
+
+    // Pill-shaped status badge.
+    private JLabel statusBadge(String text, Color color) {
+        JLabel badge = new JLabel(text) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
-                int width = getWidth();
-                int height = Math.min(14, getHeight());
-                int y = (getHeight() - height) / 2;
-                g2.setColor(Theme.SANDSTONE);
-                g2.fillRoundRect(0, y, width, height, height, height);
-                int fill = (int) (width * Math.min(1.0, getPercentComplete()));
-                if (fill > 0) {
-                    g2.setColor(Theme.BLUE);
-                    g2.fillRoundRect(0, y, fill, height, height, height);
-                }
+                g2.setColor(color);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(),
+                        getHeight(), getHeight());
                 g2.dispose();
+                super.paintComponent(g);
             }
         };
-        bar.setOpaque(false);
-        bar.setBorderPainted(false);
-        bar.setStringPainted(false);
-        return bar;
+        badge.setOpaque(false);
+        badge.setForeground(Color.WHITE);
+        badge.setFont(Theme.fontMedium(11));
+        badge.setBorder(new EmptyBorder(4, 12, 4, 12));
+        return badge;
     }
 }

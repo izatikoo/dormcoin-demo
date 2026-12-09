@@ -10,7 +10,7 @@
 //   - Logout calls financeSystem.logout() and returns to LoginFrame
 //   - exceptions are caught and shown with JOptionPane.showMessageDialog(...)
 //
-// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// Styled with the DormCoin design system (see Theme.java / STYLE_GUIDE.md):
 // floating white pill nav bar on the cream canvas, white KPI cards, ghost
 // pill buttons with single chromatic dots, flat surfaces, no shadows.
 //
@@ -89,28 +89,23 @@ public class MainFrame extends JFrame {
         navPill.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 8));
         navPill.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
 
-        // brand logo container + wordmark
-        JPanel logoBox = new JPanel() {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
-                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.GREEN);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20);
-                g2.setColor(Theme.INK);
-                g2.fillOval(getWidth() / 2 - 5, getHeight() / 2 - 5, 10, 10);
-                g2.dispose();
-            }
-        };
-        logoBox.setPreferredSize(new java.awt.Dimension(40, 40));
-        logoBox.setOpaque(false);
-        navPill.add(logoBox);
+        // DormCoin logo image (falls back to a drawn coin if file missing)
+        JLabel logo = new JLabel(Theme.loadLogo(40));
+        logo.setOpaque(false);
+        navPill.add(logo);
 
-        JLabel brand = new JLabel("MindMarket");
-        brand.setFont(Theme.fontMedium(17));
+        // wordmark + tagline in the bold display font
+        JPanel brandBox = new JPanel(new java.awt.GridLayout(2, 1, 0, 0));
+        brandBox.setOpaque(false);
+        JLabel brand = new JLabel("DormCoin");
+        brand.setFont(Theme.fontDisplay(17));
         brand.setForeground(Theme.INK);
-        navPill.add(brand);
+        JLabel tagline = new JLabel("BUDGET \u00B7 ADVISE \u00B7 SAVE");
+        tagline.setFont(Theme.font(9));
+        tagline.setForeground(Theme.STONE);
+        brandBox.add(brand);
+        brandBox.add(tagline);
+        navPill.add(brandBox);
 
         // nav links as ghost pills, each with one chromatic dot
         JButton transactionBtn = Theme.ghostPill("Transactions", Theme.BLUE);
@@ -143,13 +138,15 @@ public class MainFrame extends JFrame {
         gbc.insets = new Insets(0, 0, 16, 0);
 
         welcomeLabel = new JLabel();
-        welcomeLabel.setFont(Theme.fontMedium(53));
+        // expressive bold display font, deep navy - full sentence shown,
+        // no fixed width so it can never truncate to "..."
+        welcomeLabel.setFont(Theme.fontDisplay(26));
         welcomeLabel.setForeground(Theme.INK);
         center.add(welcomeLabel, gbc);
 
         gbc.gridy++;
         roleLabel = new JLabel();
-        roleLabel.setFont(Theme.font(18));
+        roleLabel.setFont(Theme.font(15));
         roleLabel.setForeground(Theme.STONE);
         center.add(roleLabel, gbc);
 
@@ -168,17 +165,31 @@ public class MainFrame extends JFrame {
         logoutBtn.addActionListener(e -> doLogout());
         menuBtn.addActionListener(e -> showMenuPopup(menuBtn));
 
-        // ----- bottom: live transaction panel (add form + list) -----
+        // ----- dashboard content: greeting + KPIs + transaction panel,
+        // all inside ONE full-page vertical scroll -----
         transactionPanel = new TransactionPanel(financeSystem, fileManager);
-        javax.swing.JScrollPane txScroll = new javax.swing.JScrollPane(transactionPanel);
-        txScroll.setBorder(null);
-        txScroll.setPreferredSize(new java.awt.Dimension(560, 300));
+        transactionPanel.setDashboardListener(() -> refreshDashboard());
+
+        JPanel dashboard = new JPanel(new BorderLayout());
+        dashboard.setBackground(Theme.CREAM);
+        dashboard.add(center, BorderLayout.NORTH);
+        dashboard.add(transactionPanel, BorderLayout.CENTER);
+
+        javax.swing.JScrollPane pageScroll = new javax.swing.JScrollPane(dashboard);
+        pageScroll.setBorder(null);
+        pageScroll.getVerticalScrollBar().setUnitIncrement(16);  // smooth scroll
+        pageScroll.getViewport().setBackground(Theme.CREAM);
 
         setLayout(new BorderLayout());
-        add(canvas, BorderLayout.CENTER);
-        add(txScroll, BorderLayout.SOUTH);
+        add(pageScroll, BorderLayout.CENTER);
         canvas.add(navPill, BorderLayout.NORTH);
-        canvas.add(center, BorderLayout.CENTER);
+    }
+
+    // Recalculates the 4 KPI cards from the user's transactions.
+    // Called by TransactionPanel after every add (and available for
+    // future edit/delete hooks).
+    public void refreshDashboard() {
+        refreshSummary();
     }
 
     // Builds the 4 fully colored KPI cards: Income / Expense / Balance /
@@ -188,10 +199,10 @@ public class MainFrame extends JFrame {
         JPanel row = new JPanel(new java.awt.GridLayout(1, 4, 16, 0));
         row.setOpaque(false);
 
-        incomeValue = kpiCard(row, "Total Income", Theme.GREEN, Theme.INK);
+        incomeValue = kpiCard(row, "Total Income", Theme.MINT, Theme.WHITE);
         expenseValue = kpiCard(row, "Total Expense", Theme.CORAL, Theme.WHITE);
-        balanceValue = kpiCard(row, "Balance", Theme.BLUE, Theme.WHITE);
-        countValue = kpiCard(row, "Transactions", Theme.YELLOW, Theme.INK);
+        balanceValue = kpiCard(row, "Balance", Theme.SKY, Theme.WHITE);
+        countValue = kpiCard(row, "Transactions", Theme.GOLD, Theme.INK);
         return row;
     }
 

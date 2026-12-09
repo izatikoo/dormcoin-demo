@@ -3,7 +3,7 @@
 // returns here. The login/register logic is fully wired to FinanceSystem,
 // so the member who owns this screen only needs to improve the design.
 //
-// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// Styled with the DormCoin design system (see Theme.java / STYLE_GUIDE.md):
 // cream canvas, white card surface, sandstone inputs, pill buttons with
 // chromatic action dots.
 
@@ -56,15 +56,36 @@ public class LoginFrame extends JFrame {
         gbc.insets = new Insets(0, 0, 20, 0);
         gbc.anchor = GridBagConstraints.WEST;
 
-        // oversized display-style heading, tight tracking
+        // DormCoin logo (image, or drawn coin fallback) + wordmark
+        gbc.anchor = GridBagConstraints.CENTER;
+        JPanel brandBox = new JPanel(new java.awt.FlowLayout(
+                java.awt.FlowLayout.CENTER, 12, 0));
+        brandBox.setOpaque(false);
+        JLabel logo = new JLabel(Theme.loadLogo(44));
+        logo.setOpaque(false);
+        brandBox.add(logo);
+        JLabel brandName = new JLabel("DormCoin");
+        brandName.setFont(Theme.fontDisplay(30));
+        brandName.setForeground(Theme.INK);
+        brandBox.add(brandName);
+        card.add(brandBox, gbc);
+
+        gbc.gridy++;
+        JLabel tagline = Theme.mutedLabel("BUDGET \u00B7 ADVISE \u00B7 SAVE", 12);
+        tagline.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        card.add(tagline, gbc);
+
+        gbc.gridy++;
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.insets = new Insets(18, 0, 8, 0);
         JLabel title = new JLabel("Welcome back");
-        title.setFont(Theme.fontMedium(30));
+        title.setFont(Theme.fontMedium(24));
         title.setForeground(Theme.INK);
         card.add(title, gbc);
 
         gbc.gridy++;
         JLabel subtitle = Theme.mutedLabel("Log in to your finance dashboard", 15);
-        gbc.insets = new Insets(0, 0, 24, 0);
+        gbc.insets = new Insets(0, 0, 16, 0);
         card.add(subtitle, gbc);
 
         gbc.gridwidth = 1;
@@ -136,34 +157,93 @@ public class LoginFrame extends JFrame {
         }
     }
 
+    // Themed registration screen: a centered white rounded card on the
+    // cream canvas, DormCoin palette, labels above inputs, primary/secondary
+    // pill buttons - same look as the login card.
     private void doRegister() {
-        JTextField fullName = new JTextField();
-        JTextField username = new JTextField();
-        JPasswordField password = new JPasswordField();
-        JTextField matricNo = new JTextField();
+        JTextField fullName = new JTextField(16);
+        JTextField username = new JTextField(16);
+        JPasswordField password = new JPasswordField(16);
+        JTextField matricNo = new JTextField(16);
         Theme.styleInput(fullName);
         Theme.styleInput(username);
         Theme.styleInput(password);
         Theme.styleInput(matricNo);
-        Object[] fields = {
-            "Full name:", fullName,
-            "Username:", username,
-            "Password:", password,
-            "Matric number:", matricNo
-        };
-        int ok = JOptionPane.showConfirmDialog(this, fields,
-                "Register as Student", JOptionPane.OK_CANCEL_OPTION);
-        if (ok != JOptionPane.OK_OPTION) {
-            return;
+
+        // frame-style dialog holding the card
+        final javax.swing.JDialog dialog = new javax.swing.JDialog(this, "DormCoin - Register as Student", true);
+        dialog.setSize(460, 560);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel canvas = new JPanel(new GridBagLayout());
+        canvas.setBackground(Theme.CREAM);
+
+        JPanel card = Theme.card();
+        card.setLayout(new GridBagLayout());
+        card.setBorder(javax.swing.BorderFactory.createEmptyBorder(28, 30, 28, 30));
+        card.setPreferredSize(new java.awt.Dimension(400, 470));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        gbc.anchor = GridBagConstraints.CENTER;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        JLabel title = new JLabel("Join DormCoin");
+        title.setFont(Theme.fontDisplay(26));
+        title.setForeground(Theme.INK);
+        card.add(title, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(0, 0, 18, 0);
+        card.add(Theme.mutedLabel("Create your student account", 14), gbc);
+
+        gbc.gridwidth = 1;
+        gbc.anchor = GridBagConstraints.WEST;
+
+        // helper: label above its own input, one row each
+        JTextField[] inputs = {fullName, username, password, matricNo};
+        String[] labels = {"Full name", "Username", "Password", "Matric number"};
+        for (int i = 0; i < labels.length; i++) {
+            gbc.gridy++;
+            gbc.gridx = 0; gbc.gridwidth = 2;
+            gbc.insets = new Insets(6, 0, 2, 0);
+            card.add(Theme.mutedLabel(labels[i], 13), gbc);
+            gbc.gridy++;
+            gbc.insets = new Insets(0, 0, 6, 0);
+            card.add(inputs[i], gbc);
         }
-        try {
-            financeSystem.register(fullName.getText().trim(), username.getText().trim(),
-                    new String(password.getPassword()), matricNo.getText().trim());
-            financeSystem.saveUsersQuietly();  // persist the new user right away
-            JOptionPane.showMessageDialog(this, "Registered! You can now log in.");
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(),
-                    "Registration failed", JOptionPane.ERROR_MESSAGE);
-        }
+
+        // primary + secondary pill buttons
+        gbc.gridy++;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(16, 0, 0, 0);
+        JPanel btnRow = new JPanel(new java.awt.FlowLayout(
+                java.awt.FlowLayout.CENTER, 12, 0));
+        btnRow.setOpaque(false);
+        JButton createBtn = Theme.actionPill("Create Account");
+        JButton cancelBtn = Theme.ghostPill("Cancel", Theme.SKY);
+        btnRow.add(createBtn);
+        btnRow.add(cancelBtn);
+        card.add(btnRow, gbc);
+
+        canvas.add(card, new GridBagConstraints());
+        dialog.add(canvas, java.awt.BorderLayout.CENTER);
+
+        createBtn.addActionListener(e -> {
+            try {
+                financeSystem.register(fullName.getText().trim(),
+                        username.getText().trim(),
+                        new String(password.getPassword()), matricNo.getText().trim());
+                financeSystem.saveUsersQuietly();  // persist the new user right away
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this,
+                        "Registered! You can now log in.");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, ex.getMessage(),
+                        "Registration failed", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        cancelBtn.addActionListener(e -> dialog.dispose());
+
+        dialog.setVisible(true);
     }
 }

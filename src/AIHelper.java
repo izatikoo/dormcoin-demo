@@ -8,6 +8,19 @@ public class AIHelper {
     private static final String CONFIG_FILE = "config.txt";
     private static final String LOG_FILE = "ai_log.txt";
 
+    // True when config.txt exists with all values filled in. Lets callers
+    // skip the online AI quietly instead of surfacing a config error.
+    public boolean isConfigured() {
+        try {
+            readConfig("API_KEY");
+            readConfig("API_URL");
+            readConfig("MODEL");
+            return true;
+        } catch (AIServiceException e) {
+            return false;
+        }
+    }
+
     public String ask(String prompt) throws AIServiceException {
         String key = readConfig("API_KEY");
         String url = readConfig("API_URL");

@@ -122,7 +122,7 @@ public class FileManager {
 
     // Turns one 6-part user line into a Student or Admin object.
     private User parseUserLine(String line, int lineNo) throws DataFormatException {
-        String[] parts = line.split(",");
+        String[] parts = line.split(",", -1);
         if (parts.length != 6) {
             throw new DataFormatException(
                     "users.txt line " + lineNo + ": expected 6 parts but found "
@@ -200,7 +200,7 @@ public class FileManager {
     // Turns one 7-part transaction line into an Income or Expense object.
     private Transaction parseTransactionLine(String line, int lineNo)
             throws DataFormatException {
-        String[] parts = line.split(",");
+        String[] parts = line.split(",", -1);
         if (parts.length != 7) {
             throw new DataFormatException(
                     "transactions.txt line " + lineNo + ": expected 7 parts but found "
@@ -331,7 +331,7 @@ public class FileManager {
     }
 
     private String[] parseBudgetLine(String line, int lineNo) throws DataFormatException {
-        String[] parts = line.split(",");
+        String[] parts = line.split(",", -1);
         if (parts.length != 3) {
             throw new DataFormatException(
                     "budgets.txt line " + lineNo + ": expected 3 parts but found "
@@ -407,7 +407,7 @@ public class FileManager {
     }
 
     private String[] parseGoalLine(String line, int lineNo) throws DataFormatException {
-        String[] parts = line.split(",");
+        String[] parts = line.split(",", -1);
         if (parts.length != 3) {
             throw new DataFormatException(
                     "goals.txt line " + lineNo + ": expected 3 parts but found "

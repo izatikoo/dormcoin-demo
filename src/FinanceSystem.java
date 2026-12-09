@@ -274,6 +274,64 @@ public class FinanceSystem {
         this.fileManager = fileManager;
     }
 
+    // ---- accessors used by BudgetPanel / GoalPanel (plain arrays only) ----
+
+    // transactions of the current user, from the shared FileManager
+    public Transaction[] getTransactions() {
+        if (fileManager == null) return new Transaction[0];
+        return fileManager.getTransactions();
+    }
+
+    public int getTransactionCount() {
+        if (fileManager == null) return 0;
+        return fileManager.getTransactionCount();
+    }
+
+    public String[] getBudgetUsernames() {
+        if (budgets == null) return new String[0];
+        String[] out = new String[budgetCount];
+        for (int i = 0; i < budgetCount; i++) out[i] = budgets[i].getUsername();
+        return out;
+    }
+
+    public String[] getBudgetCategories() {
+        if (budgets == null) return new String[0];
+        String[] out = new String[budgetCount];
+        for (int i = 0; i < budgetCount; i++) out[i] = budgets[i].getCategory();
+        return out;
+    }
+
+    public double[] getBudgetLimits() {
+        if (budgets == null) return new double[0];
+        double[] out = new double[budgetCount];
+        for (int i = 0; i < budgetCount; i++) out[i] = budgets[i].getLimit();
+        return out;
+    }
+
+    public int getBudgetCount() { return budgetCount; }
+
+    // the current user's savings goal target for a month (0 = none)
+    public double getGoalTarget(String month) {
+        for (int i = 0; i < goalCount; i++) {
+            if (goals[i].getMonth().equalsIgnoreCase(month)
+                    && goals[i].getUsername().equalsIgnoreCase(
+                            currentUser.getUsername())) {
+                return goals[i].getTargetAmount();
+            }
+        }
+        return 0;
+    }
+
+    public String getGoalMonth() {
+        for (int i = 0; i < goalCount; i++) {
+            if (goals[i].getUsername().equalsIgnoreCase(
+                    currentUser.getUsername())) {
+                return goals[i].getMonth();
+            }
+        }
+        return "";
+    }
+
     // Saves users quietly (used by LoginFrame after registering)
     public void saveUsersQuietly() {
         if (fileManager == null) {

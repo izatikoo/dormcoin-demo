@@ -83,15 +83,118 @@ public class AIAdvisor {
                 + "Unusual expenses: " + odd + ". "
                 + "Give 3 short, practical tips in plain text, under 80 words in total.";
 
+        // Try the online AI helper first. If config.txt is missing or the
+        // service is unreachable, fall back to the smart OFFLINE advisor
+        // built from the user's real numbers - the user never sees a
+        // config error.
         AIHelper helper = new AIHelper();
-        try {
-            String reply = helper.ask(prompt);
-            helper.logReply(reply);
-            return reply;
-        } catch (AIServiceException e) {
-            return "[AI is unavailable: " + e.getMessage() + "]\n"
-                    + "Basic advice: " + ruleAdvice(top, daily, goal, monthlySaving, unusual.length);
+        if (helper.isConfigured()) {
+            try {
+                String reply = helper.ask(prompt);
+                helper.logReply(reply);
+                return reply;
+            } catch (AIServiceException e) {
+                // fall through to offline advice below
+            }
         }
+        return offlineAdvice(t, count, balance, goal, daysLeft, top, daily, monthlySaving);
+    }
+
+    // Smart offline student advisor: analyzes the actual transactions
+    // (top category, unusual expenses, remaining budget) plus balance,
+    // savings goal and days left, then produces personalized, actionable
+    // advice - no internet or config needed.
+    private String offlineAdvice(Transaction[] t, int count, double balance,
+                                 double goal, int daysLeft, String top,
+                                 double daily, double monthlySaving) {
+        StringBuilder s = new StringBuilder();
+        s.append("DORMCOIN ADVISOR\n");
+        s.append("----------------\n\n");
+
+        // 1. where the money stands
+        s.append("Your balance is RM ").append(String.format("%.2f", balance));
+        s.append(" with ").append(daysLeft).append(" day(s) left this month.\n");
+        if (daysLeft > 0 && balance > 0) {
+            s.append("That is about RM ").append(String.format("%.2f", balance / daysLeft));
+            s.append(" per day for food, transport and everything else.\n");
+        }
+        s.append("\n");
+
+        // 2. spending breakdown - top categories with amounts
+        double totalSpent = 0;
+        String[] names = new String[count];
+        double[] totals = new double[count];
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            if (!t[i].getType().equals("EXPENSE")) continue;
+            totalSpent += t[i].getAmount();
+            int j = -1;
+            for (int k = 0; k < n; k++) {
+                if (names[k].equals(t[i].getCategory())) { j = k; break; }
+            }
+            if (j == -1) { names[n] = t[i].getCategory(); totals[n] = 0; j = n; n++; }
+            totals[j] += t[i].getAmount();
+        }
+        if (n > 0) {
+            s.append("SPENDING BREAKDOWN\n");
+            // sort categories by total, biggest first (simple selection sort)
+            for (int i = 0; i < n - 1; i++) {
+                int best = i;
+                for (int k = i + 1; k < n; k++) {
+                    if (totals[k] > totals[best]) best = k;
+                }
+                String tn = names[i]; names[i] = names[best]; names[best] = tn;
+                double tv = totals[i]; totals[i] = totals[best]; totals[best] = tv;
+            }
+            for (int i = 0; i < n && i < 3; i++) {
+                s.append("  ").append(names[i]).append(": RM ")
+                 .append(String.format("%.2f", totals[i])).append("\n");
+            }
+            s.append("\n");
+        }
+
+        // 3. actionable tip on the top category
+        if (totalSpent > 0) {
+            s.append("TIP 1 - Your biggest spending is ").append(top);
+            s.append(". Cutting it by 20% would have saved you RM ");
+            double topTotal = 0;
+            for (int k = 0; k < n; k++) {
+                if (names[k].equals(top)) topTotal = totals[k];
+            }
+            s.append(String.format("%.2f", topTotal * 0.2)).append(".\n");
+        }
+
+        // 4. daily limit vs the goal
+        if (goal > 0) {
+            if (daily > 0) {
+                s.append("TIP 2 - To reach your RM ").append(String.format("%.2f", goal));
+                s.append(" goal, keep daily spending under RM ");
+                s.append(String.format("%.2f", daily)).append(".\n");
+            } else {
+                s.append("TIP 2 - Your goal of RM ").append(String.format("%.2f", goal));
+                s.append(" needs more income this month - consider Allowance / Salary top-ups.\n");
+            }
+            s.append("TIP 3 - You need about ").append(monthsNeeded(goal, monthlySaving));
+            s.append(" more month(s) of saving to reach it.\n");
+        } else {
+            s.append("TIP 2 - No savings goal set yet. Aim to save 20% of your income ");
+            s.append("(RM ").append(String.format("%.2f", Math.max(0, balance) * 0.2));
+            s.append(" would be a great start).\n");
+            s.append("TIP 3 - Track every expense for one week; students who log daily ");
+            s.append("typically cut 15% of impulse spending.\n");
+        }
+
+        // 5. unusual expenses warning
+        String[] unusual = findUnusualExpenses(t, count);
+        if (unusual.length > 0) {
+            s.append("\nWatch out: unusually large expense(s) detected - ");
+            for (int i = 0; i < unusual.length && i < 3; i++) {
+                if (i > 0) s.append(", ");
+                s.append(unusual[i]);
+            }
+            s.append(".\n");
+        }
+        return s.toString();
     }
 
     private String ruleAdvice(String top, double daily, double goal,

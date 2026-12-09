@@ -1,25 +1,33 @@
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-// ASSUMPTION: FinanceSystem has setBudget(String category, double limit)
+// BudgetPanel: set a monthly limit per category and see live progress
+// (spent vs limit in RM and %) for every budget of the logged-in user.
 //
-// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
-// white 50px card on cream, sandstone inputs, coral action pill, and a
-// sandstone-track budget progress bar with Fresh Grass / Sky Pop /
-// Coral Pop / Sunshine Pop fills.
+// Styled with the DormCoin design system: cream canvas, white rounded
+// cards, pill status badges, mint/coral progress fills, plain arrays only.
+//
+// ASSUMPTION: FinanceSystem has setBudget(String category, double limit)
+// plus budget accessors (getBudgetUsernames/Categories/Limits/Count).
 public class BudgetPanel extends JPanel {
-    private JTextField categoryField = new JTextField(15);
+
+    private FinanceSystem system;
+    private JComboBox<String> categoryBox = new JComboBox<>(new String[]{
+        "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
+        "Shopping", "Entertainment", "Allowance / Salary", "Other"});
     private JTextField limitField = new JTextField(10);
-    private JProgressBar budgetBar = buildBudgetBar();
+    private JPanel barsPanel;   // one progress row per saved budget
 
     public BudgetPanel(FinanceSystem system) {
+        this.system = system;
         setLayout(new BorderLayout());
         setBackground(Theme.CREAM);
 
-        // white rounded card holds the form (elevated on the cream canvas)
+        // ----- form card -----
         JPanel card = Theme.card();
         card.setLayout(new GridBagLayout());
-        card.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+        card.setBorder(new EmptyBorder(28, 30, 28, 30));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -29,27 +37,26 @@ public class BudgetPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
 
         JLabel title = new JLabel("My Budgets");
-        title.setFont(Theme.fontMedium(30));
+        title.setFont(Theme.fontDisplay(28));
         title.setForeground(Theme.INK);
         card.add(title, gbc);
 
         gbc.gridy++;
-        gbc.insets = new Insets(0, 0, 24, 0);
+        gbc.insets = new Insets(0, 0, 20, 0);
         card.add(Theme.mutedLabel("Set a monthly spending limit per category", 15), gbc);
 
         gbc.gridwidth = 1;
-        gbc.insets = new Insets(8, 0, 8, 8);
         gbc.gridy++;
-        card.add(Theme.mutedLabel("Category (e.g. Food)", 15), gbc);
+        gbc.insets = new Insets(8, 0, 8, 12);
+        card.add(Theme.mutedLabel("Category", 15), gbc);
 
         gbc.gridx = 1;
         gbc.insets = new Insets(8, 0, 8, 0);
-        Theme.styleInput(categoryField);
-        card.add(categoryField, gbc);
+        card.add(categoryBox, gbc);
 
         gbc.gridx = 0;
         gbc.gridy++;
-        gbc.insets = new Insets(8, 0, 8, 8);
+        gbc.insets = new Insets(8, 0, 8, 12);
         card.add(Theme.mutedLabel("Limit (RM)", 15), gbc);
 
         gbc.gridx = 1;
@@ -57,69 +64,176 @@ public class BudgetPanel extends JPanel {
         Theme.styleInput(limitField);
         card.add(limitField, gbc);
 
-        // coral pill is the action trigger, with a white dot
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.gridwidth = 2;
-        gbc.insets = new Insets(20, 0, 0, 0);
+        gbc.insets = new Insets(18, 0, 0, 0);
         JButton save = Theme.actionPill("Set Budget");
         card.add(save, gbc);
 
         add(card, BorderLayout.NORTH);
 
-        // budget progress bar: sandstone track, chromatic fill
-        JPanel barPanel = Theme.surface(Theme.WHITE, Theme.RADIUS_SMALL, true);
-        barPanel.setLayout(new BorderLayout());
-        barPanel.setBorder(BorderFactory.createEmptyBorder(16, 21, 16, 21));
-        barPanel.add(budgetBar, BorderLayout.CENTER);
-        add(barPanel, BorderLayout.SOUTH);
+        // ----- live progress section: one row per saved budget -----
+        barsPanel = new JPanel();
+        barsPanel.setLayout(new BoxLayout(barsPanel, BoxLayout.Y_AXIS));
+        barsPanel.setBackground(Theme.CREAM);
+        barsPanel.setBorder(new EmptyBorder(16, 0, 0, 0));
 
-        save.addActionListener(e -> {
-            try {
-                String category = categoryField.getText().trim();
-                if (category.isEmpty()) throw new Exception("Please enter a category");
-                double limit = Double.parseDouble(limitField.getText().trim());
-                if (limit <= 0) throw new Exception("Limit must be more than 0");
-                system.setBudget(category, limit);
-                JOptionPane.showMessageDialog(this, "Budget saved!");
-                categoryField.setText("");
-                limitField.setText("");
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Limit must be a number",
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        JPanel barsCard = Theme.card();
+        barsCard.setLayout(new BorderLayout());
+        barsCard.setBorder(new EmptyBorder(20, 30, 20, 30));
+        barsCard.add(barsPanel, BorderLayout.NORTH);
+
+        JScrollPane scroll = new JScrollPane(barsCard);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(Theme.CREAM);
+        add(scroll, BorderLayout.CENTER);
+
+        save.addActionListener(e -> saveBudget());
     }
 
-    // Flat editorial progress bar: sandstone track, Fresh Grass fill.
-    // (Hook: when spent-amount data is available, the fill can switch to
-    // Coral Pop when the budget is exceeded, per Budget.isOver().)
-    private JProgressBar buildBudgetBar() {
-        JProgressBar bar = new JProgressBar() {
+    private void saveBudget() {
+        try {
+            String category = (String) categoryBox.getSelectedItem();
+            double limit = Double.parseDouble(limitField.getText().trim());
+            if (limit <= 0) throw new Exception("Limit must be more than 0");
+            system.setBudget(category, limit);
+            JOptionPane.showMessageDialog(this, "Budget saved!");
+            limitField.setText("");
+            refreshBudgets();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Limit must be a number",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // Rebuilds the progress rows: spent vs limit in RM and %, with a pill
+    // badge (OK mint / NEAR gold / OVER coral) per saved budget.
+    public void refreshBudgets() {
+        barsPanel.removeAll();
+        String username = system.getCurrentUser().getUsername();
+        String[] usernames = system.getBudgetUsernames();
+        String[] categories = system.getBudgetCategories();
+        double[] limits = system.getBudgetLimits();
+        int count = system.getBudgetCount();
+
+        boolean any = false;
+        for (int i = 0; i < count; i++) {
+            if (!usernames[i].equalsIgnoreCase(username)) continue;
+            any = true;
+            barsPanel.add(budgetRow(categories[i], limits[i]));
+            barsPanel.add(Box.createVerticalStrut(14));
+        }
+        if (!any) {
+            JLabel empty = Theme.mutedLabel("No budgets yet - set your first one above!", 14);
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            barsPanel.add(empty);
+        }
+        barsPanel.revalidate();
+        barsPanel.repaint();
+    }
+
+    // One budget row: category + badge, RM text, progress bar.
+    private JPanel budgetRow(String category, double limit) {
+        double spent = spentIn(category);
+        int percent = limit > 0 ? (int) Math.min(100, (spent / limit) * 100) : 0;
+
+        JPanel row = new JPanel(new BorderLayout(10, 4));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // top line: name + spent/limit + status badge
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        top.setOpaque(false);
+        JLabel name = new JLabel(category);
+        name.setFont(Theme.fontMedium(15));
+        name.setForeground(Theme.INK);
+        top.add(name);
+
+        JLabel amounts = Theme.mutedLabel(
+                "RM " + String.format("%.2f", spent) + " of RM "
+                + String.format("%.2f", limit) + " (" + percent + "%)", 13);
+        top.add(amounts);
+
+        String status;
+        Color badgeColor;
+        if (spent > limit) { status = "OVER"; badgeColor = Theme.CORAL; }
+        else if (percent >= 80) { status = "NEAR"; badgeColor = Theme.GOLD; }
+        else { status = "OK"; badgeColor = Theme.MINT; }
+        top.add(badge(status, badgeColor));
+
+        row.add(top, BorderLayout.NORTH);
+        row.add(progressBar(percent, badgeColor), BorderLayout.CENTER);
+        return row;
+    }
+
+    // Totals this user's EXPENSE transactions in one category (plain arrays).
+    private double spentIn(String category) {
+        double spent = 0;
+        Transaction[] all = system.getTransactions();
+        int count = system.getTransactionCount();
+        String username = system.getCurrentUser().getUsername();
+        for (int i = 0; i < count; i++) {
+            if (all[i].getUsername().equalsIgnoreCase(username)
+                    && all[i].getType().equals("EXPENSE")
+                    && all[i].getCategory().equalsIgnoreCase(category)) {
+                spent += all[i].getAmount();
+            }
+        }
+        return spent;
+    }
+
+    // Rounded progress bar: sandstone track, colored fill.
+    private JProgressBar progressBar(int percent, Color fill) {
+        JProgressBar bar = new JProgressBar(0, 100) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
-                int width = getWidth();
-                int height = Math.min(14, getHeight());
+                int height = Math.min(12, getHeight());
                 int y = (getHeight() - height) / 2;
                 g2.setColor(Theme.SANDSTONE);
-                g2.fillRoundRect(0, y, width, height, height, height);
-                int fill = (int) (width * Math.min(1.0, getPercentComplete()));
-                if (fill > 0) {
-                    g2.setColor(Theme.GREEN);
-                    g2.fillRoundRect(0, y, fill, height, height, height);
+                g2.fillRoundRect(0, y, getWidth(), height, height, height);
+                int w = (int) (getWidth() * Math.min(1.0, getPercentComplete()));
+                if (w > 0) {
+                    g2.setColor(fill);
+                    g2.fillRoundRect(0, y, w, height, height, height);
                 }
                 g2.dispose();
             }
         };
+        bar.setValue(percent);
         bar.setOpaque(false);
         bar.setBorderPainted(false);
         bar.setStringPainted(false);
+        bar.setPreferredSize(new Dimension(400, 16));
         return bar;
+    }
+
+    // Pill-shaped status badge (OK / NEAR / OVER).
+    private JLabel badge(String text, Color color) {
+        JLabel badge = new JLabel(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(color);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(),
+                        getHeight(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        badge.setOpaque(false);
+        badge.setForeground(Color.WHITE);
+        badge.setFont(Theme.fontMedium(11));
+        badge.setBorder(new EmptyBorder(4, 12, 4, 12));
+        return badge;
     }
 }

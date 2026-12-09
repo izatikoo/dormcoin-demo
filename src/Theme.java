@@ -1,14 +1,13 @@
 // Theme.java
-// MindMarket design system (see STYLE_GUIDE.md) applied to the Swing UI.
+// DormCoin design system applied to the Swing UI.
 //
 // Central place for the design tokens and shared styled components so every
 // screen (LoginFrame, MainFrame, BudgetPanel, GoalPanel, AdvisorPanel) reads
-// as one system: cream canvas, white pill surfaces, flat colors, no shadows.
+// as one system: warm cream canvas, white rounded cards, flat colors,
+// pill buttons, no shadows.
 //
-// Fonts: Inter weights 400/500 are loaded from fonts/Inter-Regular.ttf and
-// fonts/Inter-Medium.ttf if present; otherwise it falls back to an installed
-// Inter family, then SansSerif. Drop the Google Fonts TTFs into a fonts/
-// folder next to the project root to get the exact typeface.
+// Palette comes from the DormCoin logo: warm cream, deep navy, sky blue,
+// coral red, warm gold and mint green.
 
 import javax.swing.*;
 import java.awt.*;
@@ -17,24 +16,31 @@ import java.io.File;
 
 public final class Theme {
 
-    // ---------- Colors (from STYLE_GUIDE.md) ----------
-    public static final Color CREAM     = new Color(0xF5F1E4);  // Cream Paper - page canvas
-    public static final Color WHITE     = new Color(0xFFFFFF);  // Pure White  - elevated cards / nav pill
-    public static final Color INK       = new Color(0x2C2E2A);  // Ink Black   - primary text & borders
-    public static final Color STONE     = new Color(0x80827F);  // Stone Gray  - muted labels
-    public static final Color SANDSTONE = new Color(0xE0DBCE);  // Sandstone   - recessed inputs / tracks
-    public static final Color HAIRLINE  = new Color(0xD5D5D4);  // Hairline Mist - subtle borders
-    public static final Color GREEN     = new Color(0x8ED462);  // Fresh Grass - structural accent
-    public static final Color BLUE      = new Color(0x2BA0FF);  // Sky Pop     - decorative dot
-    public static final Color CORAL     = new Color(0xFF705D);  // Coral Pop   - main action
-    public static final Color YELLOW    = new Color(0xF5E211);  // Sunshine Pop- warm accent
+    // ---------- Colors (from the DormCoin logo) ----------
+    public static final Color CREAM     = new Color(0xFAF7F0);  // Warm Cream - page canvas
+    public static final Color WHITE     = new Color(0xFFFFFF);  // Pure White - elevated cards / nav pill
+    public static final Color INK       = new Color(0x1E2B3C);  // Deep Navy  - primary text & borders
+    public static final Color SKY       = new Color(0x6BB5E8);  // Sky Blue   - balance / info accent
+    public static final Color CORAL     = new Color(0xF47B73);  // Coral Red  - expense / main action
+    public static final Color GOLD      = new Color(0xF7C643);  // Warm Gold  - coin / count accent
+    public static final Color MINT      = new Color(0x34B78F);  // Mint Green - income / success accent
+
+    // convenience aliases (older panels still reference these names)
+    public static final Color GREEN     = MINT;
+    public static final Color BLUE      = SKY;
+    public static final Color YELLOW    = GOLD;
+
+    public static final Color STONE     = new Color(0x6B7686);  // muted navy-gray labels
+    public static final Color SANDSTONE = new Color(0xEFEBE2);  // recessed inputs / tracks
+    public static final Color HAIRLINE  = new Color(0xE4DFD4);  // subtle card borders
 
     // ---------- Radii ----------
     public static final int RADIUS_PILL = 50;   // nav / cards / buttons
     public static final int RADIUS_SMALL = 20;  // dense data rows / tables
 
-    private static Font regular;   // Inter 400
-    private static Font medium;    // Inter 500
+    private static Font regular;   // body text
+    private static Font medium;    // medium weight text
+    private static Font display;   // bold display font for hero headings
 
     private Theme() {}
 
@@ -53,6 +59,50 @@ public final class Theme {
         return medium.deriveFont((float) size);
     }
 
+    // Expressive display font for hero headings (Avenir Next / Helvetica
+    // Neue / Georgia, bold) in deep navy - high readability, never tiny.
+    public static Font fontDisplay(int size) {
+        return display.deriveFont(Font.BOLD, (float) size);
+    }
+
+    // Loads dormcoin_logo.png and scales it smoothly to the wanted size.
+    // Looks next to the project root AND inside src/, because the app can
+    // be started from either folder. Falls back to a drawn coin icon.
+    public static Icon loadLogo(int size) {
+        String[] candidates = { "dormcoin_logo.png", "src/dormcoin_logo.png" };
+        for (String path : candidates) {
+            File f = new File(path);
+            if (f.exists()) {
+                ImageIcon raw = new ImageIcon(path);
+                Image scaled = raw.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+                return new ImageIcon(scaled);
+            }
+        }
+        // fallback: a drawn DormCoin coin (warm gold circle, navy D)
+        return new Icon() {
+            public int getIconWidth() { return size; }
+            public int getIconHeight() { return size; }
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(GOLD);
+                g2.fillOval(x, y, size, size);
+                g2.setColor(new Color(0xE0A928));  // darker gold rim
+                g2.fillOval(x + size / 8, y + size / 8, size * 3 / 4, size * 3 / 4);
+                g2.setColor(GOLD);
+                g2.fillOval(x + size / 5, y + size / 5, size * 3 / 5, size * 3 / 5);
+                g2.setColor(INK);
+                g2.setFont(fontDisplay((int) (size * 0.45)));
+                FontMetrics fm = g2.getFontMetrics();
+                String d = "D";
+                g2.drawString(d, x + (size - fm.stringWidth(d)) / 2,
+                        y + (size + fm.getAscent() - fm.getDescent()) / 2);
+                g2.dispose();
+            }
+        };
+    }
+
     // Inter 400/500: prefer bundled TTFs, then a system-installed Inter,
     // then SansSerif so the app always builds and runs.
     private static void loadInter() {
@@ -67,6 +117,27 @@ public final class Theme {
             if (regular == null) regular = new Font(family, Font.PLAIN, 15);
             if (medium == null) medium = regular;
         }
+        // display font: first bold modern sans available, else Georgia serif
+        display = pickFamily(new String[]{"Avenir Next", "Helvetica Neue", "Arial"});
+        if (display == null) {
+            display = pickFamily(new String[]{"Georgia"});
+        }
+        if (display == null) {
+            display = regular;
+        }
+    }
+
+    // returns a bold font of the first installed family, or null
+    private static Font pickFamily(String[] families) {
+        for (String family : families) {
+            for (String f : GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .getAvailableFontFamilyNames()) {
+                if (f.equals(family)) {
+                    return new Font(family, Font.BOLD, 15);
+                }
+            }
+        }
+        return null;
     }
 
     private static Font loadTtf(String path) {

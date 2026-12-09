@@ -3,11 +3,11 @@ import java.awt.*;
 
 // ASSUMPTION: FinanceSystem.getAdvice() returns a String (it calls AIAdvisor.getAdvice)
 //
-// Styled with the MindMarket design system (see Theme.java / STYLE_GUIDE.md):
+// Styled with the DormCoin design system:
 // white 50px card on cream, coral action pill, ink text on a white dense-data
 // surface (20px radius) inside a hairline-bordered scroll area.
 public class AdvisorPanel extends JPanel {
-    private JTextArea output = new JTextArea(10, 40);
+    private JTextArea output = new JTextArea(12, 40);
 
     public AdvisorPanel(FinanceSystem system) {
         setLayout(new BorderLayout());
@@ -21,10 +21,10 @@ public class AdvisorPanel extends JPanel {
         header.setOpaque(false);
 
         JLabel title = new JLabel("Financial Advisor");
-        title.setFont(Theme.fontMedium(30));
+        title.setFont(Theme.fontDisplay(28));
         title.setForeground(Theme.INK);
         header.add(title, BorderLayout.NORTH);
-        header.add(Theme.mutedLabel("Ask for advice based on your transactions", 15),
+        header.add(Theme.mutedLabel("Personalized tips from your real transactions - works offline", 15),
                 BorderLayout.SOUTH);
         ((java.awt.BorderLayout) header.getLayout()).setVgap(8);
         add(headerWrap(header), BorderLayout.NORTH);
@@ -42,8 +42,9 @@ public class AdvisorPanel extends JPanel {
         scroll.getViewport().setBackground(Theme.WHITE);
         card.add(scroll, BorderLayout.CENTER);
 
-        // coral pill is the action trigger
-        JButton ask = Theme.actionPill("Get AI Advice");
+        // coral pill is the action trigger; the offline advisor answers
+        // instantly when the online AI is not configured
+        JButton ask = Theme.actionPill("Get Advice");
         JPanel footer = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 12));
         footer.setOpaque(false);
         footer.add(ask);

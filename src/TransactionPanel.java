@@ -1,6 +1,6 @@
 // TransactionPanel.java
 // Shows the logged-in user's transactions and lets them add new ones
-// (income or expense). Styled with the MindMarket design system.
+// (income or expense). Styled with the DormCoin design system.
 //
 // Data flow: the form validates input using Transaction.parseAmount(...) and
 // Transaction.checkDate(...), creates an Income or Expense object
@@ -24,7 +24,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.io.IOException;
-import java.time.LocalDate;
 
 public class TransactionPanel extends JPanel {
 
@@ -34,11 +33,25 @@ public class TransactionPanel extends JPanel {
     // ---------- form fields ----------
     private JComboBox<String> typeBox = new JComboBox<>(new String[]{"Income", "Expense"});
     private JComboBox<String> categoryBox;
-    private JTextField dateField = new JTextField(10);     // e.g. 2026-12-09
+    private javax.swing.JSpinner dateSpinner;              // date picker, defaults to today
     private JTextField amountField = new JTextField(10);
     private JTextField noteField = new JTextField(24);
 
     private JTextArea listArea = new JTextArea(12, 46);
+
+    // notifies MainFrame when transactions change so the KPI cards update
+    private Runnable dashboardListener;
+
+    public void setDashboardListener(Runnable listener) {
+        this.dashboardListener = listener;
+    }
+
+    // called after any transaction change (add/edit/delete)
+    private void dashboardChanged() {
+        if (dashboardListener != null) {
+            dashboardListener.run();
+        }
+    }
 
     public TransactionPanel(FinanceSystem financeSystem, FileManager fileManager) {
         this.financeSystem = financeSystem;
@@ -48,10 +61,16 @@ public class TransactionPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         setBackground(Theme.CREAM);
 
-        categoryBox = new JComboBox<>(Transaction.CATEGORIES);
+        // student-focused categories (includes Other)
+        categoryBox = new JComboBox<>(new String[]{
+            "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
+            "Shopping", "Entertainment", "Allowance / Salary", "Other"});
 
-        // pre-fill the date with today so users just tweak it if needed
-        dateField.setText(LocalDate.now().toString());
+        // date picker: JSpinner with a date model, shown as yyyy-MM-dd,
+        // defaulted to today - no manual typing needed
+        dateSpinner = new javax.swing.JSpinner(
+                new javax.swing.SpinnerDateModel());
+        dateSpinner.setEditor(new javax.swing.JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd"));
 
         add(buildFormCard(), BorderLayout.NORTH);
         add(buildListCard(), BorderLayout.CENTER);
@@ -80,11 +99,10 @@ public class TransactionPanel extends JPanel {
 
         // ----- row 2: inputs (each under its own label) -----
         gbc.gridy = 1;
-        Theme.styleInput(dateField);
         Theme.styleInput(amountField);
         gbc.gridx = 0; gbc.weightx = 0.6; card.add(typeBox, gbc);
         gbc.gridx = 1; card.add(categoryBox, gbc);
-        gbc.gridx = 2; card.add(dateField, gbc);
+        gbc.gridx = 2; card.add(dateSpinner, gbc);
         gbc.gridx = 3; card.add(amountField, gbc);
 
         // ----- row 3: note label + wide field, button at the end -----
@@ -121,7 +139,9 @@ public class TransactionPanel extends JPanel {
             // collect input from the form
             String type = (String) typeBox.getSelectedItem();
             String category = (String) categoryBox.getSelectedItem();
-            String date = Transaction.checkDate(dateField.getText());
+            java.util.Date picked = (java.util.Date) dateSpinner.getValue();
+            String date = Transaction.checkDate(
+                    new java.text.SimpleDateFormat("yyyy-MM-dd").format(picked));
             double amount = Transaction.parseAmount(amountField.getText());
             String note = noteField.getText().trim();
             String username = financeSystem.getCurrentUser().getUsername();
@@ -138,11 +158,12 @@ public class TransactionPanel extends JPanel {
             // store in the plain array + rewrite transactions.txt
             fileManager.addAndSaveTransaction(t);
 
-            // clear the form and refresh the list
-            dateField.setText("");
+            // clear the form, reset the date picker to today, refresh everything
+            dateSpinner.setValue(new java.util.Date());
             amountField.setText("");
             noteField.setText("");
             refreshList();
+            dashboardChanged();  // update the KPI cards on MainFrame instantly
 
             JOptionPane.showMessageDialog(this,
                     "Added " + type + " of RM " + String.format("%.2f", amount));
