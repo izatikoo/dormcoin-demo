@@ -68,9 +68,6 @@ public class BreakdownPanel extends JPanel {
         top.setBackground(Theme.CREAM);
         top.setBorder(new EmptyBorder(16, 24, 8, 24));
 
-        JButton back = Theme.ghostPill("\u2190 Back to Dashboard", Theme.SKY);
-        back.addActionListener(e -> { if (backAction != null) backAction.run(); });
-        top.add(back, BorderLayout.WEST);
 
         JPanel titles = new JPanel(new GridLayout(2, 1, 0, 2));
         titles.setOpaque(false);
@@ -442,14 +439,15 @@ public class BreakdownPanel extends JPanel {
 
             // ----- geometry: ring fills the card with padding, badges fit
             // ON the ring stroke, never bigger than the hole -----
-            int pad = 46;                       // room for badges on the ring
+            // fixed geometry so Expense and Income charts render at the
+            // exact same size when toggling (no dependency on data count)
+            int pad = 46;
             int outer = Math.min(w, h) - pad * 2;
-            outer = Math.max(120, outer);       // sane minimum
+            outer = Math.max(240, outer);       // fixed floor for both modes
             int cx = w / 2, cy = h / 2;         // ring center = card center
             int thickness = outer / 4;          // donut ring thickness
-            int innerR = outer / 2 - thickness; // hole radius
-            int badgeR = Math.min(thickness / 2 - 4, innerR / 2);
-            badgeR = Math.max(12, badgeR);
+            int badgeR = 17;                    // ~34px bubble: only slightly
+                                                // bigger than the 30px list icons
 
             double start = 90;                  // 12 o'clock, clockwise
             for (int i = 0; i < activeNames.length; i++) {
@@ -482,7 +480,7 @@ public class BreakdownPanel extends JPanel {
                         badgeR * 2, badgeR * 2);
 
                 String emoji = Theme.categoryEmoji(activeNames[i]);
-                int emojiSize = (int) (badgeR * 1.1);
+                int emojiSize = (int) (badgeR * 1.05);
                 g2.setFont(new Font("SansSerif", Font.PLAIN, emojiSize));
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(emoji,

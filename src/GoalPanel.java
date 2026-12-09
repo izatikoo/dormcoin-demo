@@ -16,7 +16,7 @@ public class GoalPanel extends JPanel {
 
     private FinanceSystem system;
     private JTextField targetField = new JTextField(10);
-    private DateChooser monthChooser;  // month picker (yyyy-MM), defaults to now
+    private DateChooser dateChooser;   // full calendar date picker (yyyy-MM-dd)
     private JPanel progressArea;
 
     public GoalPanel(FinanceSystem system) {
@@ -59,12 +59,12 @@ public class GoalPanel extends JPanel {
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.insets = new Insets(8, 0, 8, 12);
-        card.add(Theme.mutedLabel("Month", 15), gbc);
+        card.add(Theme.mutedLabel("Target date", 15), gbc);
 
         gbc.gridx = 1;
         gbc.insets = new Insets(8, 0, 8, 0);
-        monthChooser = new DateChooser(DateChooser.MODE_MONTH);
-        card.add(monthChooser, gbc);
+        dateChooser = new DateChooser(DateChooser.MODE_DATE);
+        card.add(dateChooser, gbc);
 
         gbc.gridx = 0;
         gbc.gridy++;
@@ -116,7 +116,8 @@ public class GoalPanel extends JPanel {
     private void saveGoal() {
         try {
             double target = Double.parseDouble(targetField.getText().trim());
-            String month = new SimpleDateFormat("yyyy-MM").format(monthChooser.getDate());
+            // goal is tracked per month of the picked target date
+            String month = new SimpleDateFormat("yyyy-MM").format(dateChooser.getDate());
             system.setSavingsGoal(target, month);
             showSavedBanner("Goal saved for " + month + "!");
             targetField.setText("");

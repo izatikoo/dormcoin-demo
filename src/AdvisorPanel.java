@@ -19,6 +19,8 @@ public class AdvisorPanel extends JPanel {
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
+        // clean gap from the window's left edge, aligning with the card
+        header.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 0));
 
         JLabel title = new JLabel("Financial Advisor");
         title.setFont(Theme.fontDisplay(28));

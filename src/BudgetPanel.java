@@ -92,26 +92,37 @@ public class BudgetPanel extends JPanel {
         refreshBudgets();   // show previously saved budgets right away
     }
 
-    // inline green banner instead of a popup - no extra OK button needed
+    // inline green banner at the top of the window. Uses a dedicated
+    // banner layer so the form card below is NEVER removed (fixes the
+    // blank-window bug after saving).
+    private JPanel bannerLayer;
+
     private void showSavedBanner(String text) {
-        JLabel banner = new JLabel("\u2713  " + text);
-        banner.setFont(Theme.fontMedium(13));
-        banner.setForeground(Color.WHITE);
-        banner.setOpaque(true);
-        banner.setBackground(Theme.MINT);
-        banner.setBorder(new EmptyBorder(8, 14, 8, 14));
-        removeAll();
-        add(banner, BorderLayout.NORTH);
-        revalidate();
-        repaint();
-        new Thread(() -> {
-            try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
-            SwingUtilities.invokeLater(() -> {
-                remove(banner);
-                revalidate();
-                repaint();
-            });
-        }).start();
+        SwingUtilities.invokeLater(() -> {
+            if (bannerLayer == null) {
+                bannerLayer = new JPanel(new BorderLayout());
+                bannerLayer.setOpaque(false);
+                add(bannerLayer, BorderLayout.NORTH);
+            }
+            bannerLayer.removeAll();
+            JLabel banner = new JLabel("\u2713  " + text);
+            banner.setFont(Theme.fontMedium(13));
+            banner.setForeground(Color.WHITE);
+            banner.setOpaque(true);
+            banner.setBackground(Theme.MINT);
+            banner.setBorder(new EmptyBorder(8, 14, 8, 14));
+            bannerLayer.add(banner, BorderLayout.CENTER);
+            revalidate();
+            repaint();
+            new Thread(() -> {
+                try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
+                SwingUtilities.invokeLater(() -> {
+                    bannerLayer.removeAll();
+                    revalidate();
+                    repaint();
+                });
+            }).start();
+        });
     }
 
     private void saveBudget() {

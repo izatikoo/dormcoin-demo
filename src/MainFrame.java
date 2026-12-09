@@ -21,6 +21,8 @@
 // all keeps working the same way.
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -112,11 +114,15 @@ public class MainFrame extends JFrame {
         brandBox.add(tagline);
         navPill.add(brandBox);
 
-        // nav links as ghost pills, each with one chromatic dot
+        // Home pill (first nav item): returns to the Welcome / Dashboard
+        JButton homeBtn = Theme.ghostPill("Home", Theme.SKY);
+
+        // nav links as ghost pills
         JButton transactionBtn = Theme.ghostPill("Transactions", Theme.BLUE);
         JButton budgetBtn = Theme.ghostPill("Budgets", Theme.GREEN);
         JButton goalBtn = Theme.ghostPill("Goals", Theme.YELLOW);
         JButton advisorBtn = Theme.ghostPill("Advisor", Theme.CORAL);
+        navPill.add(homeBtn);
         navPill.add(transactionBtn);
         navPill.add(budgetBtn);
         navPill.add(goalBtn);
@@ -167,7 +173,13 @@ public class MainFrame extends JFrame {
         gbc.insets = new Insets(16, 0, 0, 0);
         center.add(buildGoalCard(), gbc);
 
+        // budgets summary list, directly below the goal card
+        gbc.gridy++;
+        gbc.insets = new Insets(16, 0, 0, 0);
+        center.add(buildBudgetSummaryCard(), gbc);
+
         // wire the buttons to their handlers (logic unchanged)
+        homeBtn.addActionListener(e -> showCard("dashboard"));
         transactionBtn.addActionListener(e -> openPanel("Transactions"));
         budgetBtn.addActionListener(e -> openPanel("Budgets"));
         goalBtn.addActionListener(e -> openPanel("Goals"));
@@ -229,6 +241,7 @@ public class MainFrame extends JFrame {
     public void refreshDashboard() {
         refreshSummary();
         refreshGoalCard();
+        refreshBudgetSummary();
     }
 
     // Dashboard savings-goal card: goal month, saved vs target and a
@@ -293,6 +306,68 @@ public class MainFrame extends JFrame {
         goalCardBar.setValue(percent);
         goalCardBar.setString(percent + "%"
                 + (percent >= 100 ? "  \u2713 REACHED" : ""));
+    }
+
+    // Dashboard budgets summary: each saved category + RM limit, below
+    // the goal card. Refreshed together with the goal card.
+    private JPanel budgetSummaryPanel;
+    private JPanel budgetSummaryList;
+
+    private JPanel buildBudgetSummaryCard() {
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout(10, 8));
+        card.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
+
+        JLabel title = new JLabel("MY BUDGETS");
+        title.setFont(Theme.fontMedium(13));
+        title.setForeground(Theme.STONE);
+
+        budgetSummaryList = new JPanel();
+        budgetSummaryList.setLayout(new BoxLayout(budgetSummaryList, BoxLayout.Y_AXIS));
+        budgetSummaryList.setOpaque(false);
+
+        JPanel head = new JPanel(new java.awt.GridLayout(2, 1, 0, 2));
+        head.setOpaque(false);
+        head.add(title);
+        head.add(Box.createVerticalStrut(2));
+
+        card.add(head, BorderLayout.NORTH);
+        card.add(budgetSummaryList, BorderLayout.CENTER);
+        budgetSummaryPanel = card;
+        refreshBudgetSummary();
+        return card;
+    }
+
+    // rebuilds the budget rows on the dashboard from FinanceSystem
+    private void refreshBudgetSummary() {
+        if (budgetSummaryList == null) return;
+        budgetSummaryList.removeAll();
+        String username = financeSystem.getCurrentUser() == null ? ""
+                : financeSystem.getCurrentUser().getUsername();
+        String[] usernames = financeSystem.getBudgetUsernames();
+        String[] categories = financeSystem.getBudgetCategories();
+        double[] limits = financeSystem.getBudgetLimits();
+        int count = financeSystem.getBudgetCount();
+
+        boolean any = false;
+        for (int i = 0; i < count; i++) {
+            if (!usernames[i].equalsIgnoreCase(username)) continue;
+            any = true;
+            JLabel row = new JLabel(Theme.categoryEmoji(categories[i]) + "  "
+                    + categories[i] + "  -  RM " + String.format("%.2f", limits[i]));
+            row.setFont(Theme.font(14));
+            row.setForeground(Theme.INK);
+            row.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            budgetSummaryList.add(row);
+            budgetSummaryList.add(Box.createVerticalStrut(6));
+        }
+        if (!any) {
+            JLabel empty = Theme.mutedLabel("No budgets yet - open Budgets to add one", 13);
+            empty.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            budgetSummaryList.add(empty);
+        }
+        budgetSummaryPanel.revalidate();
+        budgetSummaryPanel.repaint();
     }
 
     // Builds the 4 fully colored KPI cards: Income / Expense / Balance /

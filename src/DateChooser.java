@@ -21,7 +21,7 @@ public class DateChooser extends JPanel {
 
     private final int mode;
     private final JTextField display = new JTextField(12);
-    private final JButton openBtn = new JButton("\\u25BC");  // small down arrow
+    private final JButton openBtn = new JButton("\u25BC");  // small down arrow
     private Calendar current;   // month being shown in the popup
     private Date selected;
 
@@ -79,7 +79,7 @@ public class DateChooser extends JPanel {
         menu.show(this, 0, getHeight());
     }
 
-    // the calendar grid: header with month nav, weekday row, day buttons
+    // the calendar grid: header with month/year nav, weekday row, day buttons
     private JPanel buildGrid() {
         JPanel grid = new JPanel(new BorderLayout());
         grid.setBackground(Color.WHITE);
@@ -93,32 +93,36 @@ public class DateChooser extends JPanel {
         monthLabel.setBorder(new EmptyBorder(10, 8, 10, 8));
         header.add(monthLabel, BorderLayout.CENTER);
 
-        JButton prev = navButton("\\u2039");
-        JButton next = navButton("\\u203A");
-        int step = (mode == MODE_MONTH) ? Calendar.MONTH : Calendar.MONTH;
-        prev.addActionListener(e -> {
-            current.add(step, -1);
-            refreshGrid(grid);
-        });
-        next.addActionListener(e -> {
-            current.add(step, 1);
-            refreshGrid(grid);
-        });
-        header.add(prev, BorderLayout.WEST);
-        header.add(next, BorderLayout.EAST);
+        // ‹ previous month, › next month, « previous year, » next year -
+        // every month and year works (2026 and beyond)
+        JPanel west = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 2, 0));
+        west.setOpaque(false);
+        west.add(navButton("\u00AB", -12));   // «  -1 year
+        west.add(navButton("\u2039", -1));    // ‹  -1 month
+        JPanel east = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 2, 0));
+        east.setOpaque(false);
+        east.add(navButton("\u203A", 1));     // ›  +1 month
+        east.add(navButton("\u00BB", 12));    // »  +1 year
+        header.add(west, BorderLayout.WEST);
+        header.add(east, BorderLayout.EAST);
         grid.add(header, BorderLayout.NORTH);
 
         grid.add(daysArea(), BorderLayout.CENTER);
         return grid;
     }
 
-    private JButton navButton(String arrow) {
+    // nav button that shifts the visible month by calendarMonths
+    private JButton navButton(String arrow, final int calendarMonths) {
         JButton b = new JButton(arrow);
         b.setFont(Theme.fontDisplay(15));
         b.setFocusPainted(false);
         b.setContentAreaFilled(false);
-        b.setBorder(new EmptyBorder(4, 12, 4, 12));
+        b.setBorder(new EmptyBorder(4, 10, 4, 10));
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> {
+            current.add(Calendar.MONTH, calendarMonths);
+            refreshGrid();
+        });
         return b;
     }
 
@@ -126,17 +130,10 @@ public class DateChooser extends JPanel {
         return new SimpleDateFormat("MMM yyyy").format(current.getTime());
     }
 
-    // rebuilds only the day area when the user flips months
-    private void refreshGrid(JPanel grid) {
-        Component old = ((java.awt.BorderLayout) grid.getLayout())
-                .getLayoutComponent(java.awt.BorderLayout.CENTER);
-        grid.remove(old);
-        grid.add(daysArea(), BorderLayout.CENTER);
-        ((JPopupMenu) grid.getRootPane().getParent()).revalidate();
-        // simpler: re-label header via repaint of whole popup
-        grid.repaint();
-        SwingUtilities.getWindowAncestor(grid).setSize(
-                SwingUtilities.getWindowAncestor(grid).getSize());
+    // reopens the popup so the month grid + title redraw cleanly
+    private void refreshGrid() {
+        SwingUtilities.getWindowAncestor(this).requestFocus();
+        showPopup();
     }
 
     // weekday header + day buttons (or month buttons in MODE_MONTH)
