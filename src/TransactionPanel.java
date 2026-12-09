@@ -38,7 +38,7 @@ public class TransactionPanel extends JPanel {
         "Allowance", "Bonus", "Side Income", "Savings", "Other"};
     private static final String[] EXPENSE_CATEGORIES = {
         "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
-        "Shopping", "Entertainment", "Savings", "Other"};
+        "Shopping", "Entertainment", "Other"};
     private DateChooser dateChooser;                       // calendar popup picker
     private JTextField amountField = new JTextField(10);
     private JTextField noteField = new JTextField(24);
