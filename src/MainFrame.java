@@ -294,8 +294,8 @@ public class MainFrame extends JFrame {
             return;
         }
         double target = financeSystem.getGoalTarget(targetDate);
-        // saved = money logged under the Savings category; falls back to
-        // the plain balance if the user has no Savings transactions yet
+        // saved = |amount| summed over ALL Savings-category transactions
+        // (Income or Expense); falls back to plain balance if none exist
         double saved = financeSystem.totalSavings();
         if (saved == 0) {
             Transaction[] all = financeSystem.getTransactions();

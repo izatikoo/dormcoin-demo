@@ -274,8 +274,11 @@ public class FinanceSystem {
             monthlySaving += mine[i].getSignedAmount();
         }
         if (monthlySaving < 0) monthlySaving = 0;
+        // real calendar math: days left in the CURRENT month
+        java.time.LocalDate today = java.time.LocalDate.now();
+        int daysLeftInMonth = today.lengthOfMonth() - today.getDayOfMonth();
         double savedTowardGoal = totalSavings();
-        return advisor.getAdvice(mine, mineCount, balance, goal, 30,
+        return advisor.getAdvice(mine, mineCount, balance, goal, daysLeftInMonth,
                 monthlySaving, savedTowardGoal, goalDate());
     }
 
@@ -363,7 +366,9 @@ public class FinanceSystem {
         return m;   // stored as dd/MM/yyyy since the goal-date update
     }
 
-    // total amount the user has put into "Savings" category transactions
+    // total saved toward the goal: the sum of |amount| of EVERY
+    // transaction whose category is "Savings", whether logged as Income
+    // or Expense (e.g. two RM 22.00 entries = RM 44.00 saved)
     public double totalSavings() {
         double saved = 0;
         Transaction[] all = getTransactions();
@@ -372,9 +377,7 @@ public class FinanceSystem {
         for (int i = 0; i < count; i++) {
             if (all[i].getUsername().equalsIgnoreCase(username)
                     && all[i].getCategory().equalsIgnoreCase("Savings")) {
-                saved += all[i].getAmount();  // both +savings and -withdrawals? 
-                // withdrawals would be negative expense; here Expenses in
-                // Savings count as deposits into the goal, amounts are positive
+                saved += Math.abs(all[i].getAmount());
             }
         }
         return saved;

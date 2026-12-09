@@ -121,11 +121,12 @@ public class AIAdvisor {
         s.append("DORMCOIN ADVISOR\n");
         s.append("----------------\n\n");
 
-        // 1. where the money stands
+        // 1. where the money stands (real days left in the month)
         s.append("Your balance is RM ").append(String.format("%.2f", balance));
-        s.append(" with ").append(daysLeft).append(" day(s) left this month.\n");
-        if (daysLeft > 0 && balance > 0) {
-            s.append("That is about RM ").append(String.format("%.2f", balance / daysLeft));
+        s.append(" with ").append(Math.max(0, daysLeft)).append(" day(s) left this month.\n");
+        if (balance > 0) {
+            s.append("That is about RM ").append(String.format("%.2f",
+                    balance / Math.max(1, daysLeft)));
             s.append(" per day for food, transport and everything else.\n");
         }
         s.append("\n");
@@ -220,13 +221,21 @@ public class AIAdvisor {
             } else if (saved > 0) {
                 s.append("  You still need RM ").append(String.format("%.2f", remaining));
                 s.append(".\n");
-                // days until target date
+                // exact days until the target date (java.time calendar math)
                 long daysToDate = daysUntil(targetDate);
                 if (daysToDate > 0) {
                     double perDay = remaining / daysToDate;
-                    s.append("  To hit ").append(targetDate).append(" on time, save about RM ");
-                    s.append(String.format("%.2f", perDay)).append(" per day (RM ");
-                    s.append(String.format("%.2f", perDay * 30)).append(" per month).\n");
+                    s.append("  You have ").append(daysToDate)
+                     .append(" day(s) until ").append(targetDate).append(".\n");
+                    s.append("  Save about RM ").append(String.format("%.2f", perDay));
+                    s.append(" per day (RM ").append(String.format("%.2f", perDay * 30));
+                    s.append(" per month) to reach the goal on time.\n");
+                } else if (daysToDate == 0) {
+                    s.append("  Your target date is TODAY - RM ");
+                    s.append(String.format("%.2f", remaining)).append(" still to go!\n");
+                } else {
+                    s.append("  Your target date has passed. Consider picking a ");
+                    s.append("new date in Goals and updating this goal.\n");
                 }
                 s.append("  Good start - keep logging your Savings deposits so this ");
                 s.append("card grows every time you add money.\n");
@@ -252,15 +261,16 @@ public class AIAdvisor {
         return s.toString();
     }
 
-    // days from today until a dd/MM/yyyy target date (-1 if unparseable)
+    // exact days from today until a dd/MM/yyyy target date,
+    // using java.time LocalDate + ChronoUnit (-1 if unparseable)
     private long daysUntil(String ddMMyyyy) {
         try {
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM/yyyy");
-            fmt.setLenient(false);
-            java.util.Date target = fmt.parse(ddMMyyyy);
-            long diff = target.getTime() - System.currentTimeMillis();
-            return diff / (1000L * 60 * 60 * 24);
-        } catch (java.text.ParseException e) {
+            java.time.format.DateTimeFormatter fmt =
+                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            java.time.LocalDate target = java.time.LocalDate.parse(ddMMyyyy, fmt);
+            java.time.LocalDate today = java.time.LocalDate.now();
+            return java.time.temporal.ChronoUnit.DAYS.between(today, target);
+        } catch (Exception e) {
             return -1;
         }
     }
