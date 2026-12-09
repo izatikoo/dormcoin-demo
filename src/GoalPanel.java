@@ -166,14 +166,8 @@ public class GoalPanel extends JPanel {
                     BorderLayout.NORTH);
         } else {
             double target = system.getGoalTarget(targetDate);
-            // live totalSaved: |amount| of every Savings-category transaction
-            double totalSaved = 0;
-            Transaction[] all = system.getTransactions();
-            for (int i = 0; i < system.getTransactionCount(); i++) {
-                if (all[i].getCategory().trim().equalsIgnoreCase("Savings")) {
-                    totalSaved += Math.abs(all[i].getAmount());
-                }
-            }
+            // live totalSaved, always recalculated (never a stored field)
+            double totalSaved = system.getTotalSavedAmount();
             int percent = target > 0 ? (int) Math.min(100, Math.max(0,
                     (totalSaved / target) * 100)) : 0;
 

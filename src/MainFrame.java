@@ -294,15 +294,8 @@ public class MainFrame extends JFrame {
             return;
         }
         double target = financeSystem.getGoalTarget(targetDate);
-        // live totalSaved: loop the Transaction[] array and sum
-        // Math.abs(amount) for every Savings-category transaction
-        double totalSaved = 0;
-        Transaction[] all = financeSystem.getTransactions();
-        for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
-            if (all[i].getCategory().trim().equalsIgnoreCase("Savings")) {
-                totalSaved += Math.abs(all[i].getAmount());
-            }
-        }
+        // live totalSaved, always recalculated (never a stored 0.00 field)
+        double totalSaved = financeSystem.getTotalSavedAmount();
         int percent = target > 0 ? (int) Math.min(100,
                 Math.max(0, totalSaved / target * 100)) : 0;
         goalCardLabel.setText("Target " + targetDate + " - RM "

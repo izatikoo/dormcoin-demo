@@ -277,7 +277,7 @@ public class FinanceSystem {
         // real calendar math: days left in the CURRENT month
         java.time.LocalDate today = java.time.LocalDate.now();
         int daysLeftInMonth = today.lengthOfMonth() - today.getDayOfMonth();
-        double savedTowardGoal = totalSavings();
+        double savedTowardGoal = getTotalSavedAmount();
         return advisor.getAdvice(mine, mineCount, balance, goal, daysLeftInMonth,
                 monthlySaving, savedTowardGoal, goalDate());
     }
@@ -366,17 +366,21 @@ public class FinanceSystem {
         return m;   // stored as dd/MM/yyyy since the goal-date update
     }
 
-    // total saved toward the goal: the sum of |amount| of EVERY
-    // transaction whose category is "Savings", whether logged as Income
-    // or Expense (e.g. two RM 22.00 entries = RM 44.00 saved)
-    public double totalSavings() {
+    // Total saved toward the goal: sums Math.abs(amount) of EVERY
+    // transaction of the current user whose category CONTAINS "savings"
+    // (case-insensitive), so names like "\uD83C\uDFE6 Savings" or
+    // "Bank Savings" still match. Never reads a stored field - always
+    // computed live from the Transaction[] array.
+    public double getTotalSavedAmount() {
         double saved = 0;
         Transaction[] all = getTransactions();
         int count = getTransactionCount();
+        if (currentUser == null) return 0;
         String username = currentUser.getUsername();
         for (int i = 0; i < count; i++) {
-            if (all[i].getUsername().equalsIgnoreCase(username)
-                    && all[i].getCategory().equalsIgnoreCase("Savings")) {
+            if (!all[i].getUsername().equalsIgnoreCase(username)) continue;
+            String cat = all[i].getCategory();
+            if (cat != null && cat.toLowerCase().contains("savings")) {
                 saved += Math.abs(all[i].getAmount());
             }
         }
