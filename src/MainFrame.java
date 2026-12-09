@@ -239,6 +239,10 @@ public class MainFrame extends JFrame {
     // Called by TransactionPanel after every add (and available for
     // future edit/delete hooks).
     public void refreshDashboard() {
+        User user = financeSystem.getCurrentUser();
+        System.out.println("DEBUG Savings Total: "
+                + financeSystem.calculateSavingsTotal(
+                        user == null ? "" : user.getUserId()));
         refreshSummary();
         refreshGoalCard();
         refreshBudgetSummary();
@@ -294,16 +298,24 @@ public class MainFrame extends JFrame {
             return;
         }
         double target = financeSystem.getGoalTarget(targetDate);
-        // live totalSaved, always recalculated (never a stored 0.00 field)
-        double totalSaved = financeSystem.getTotalSavedAmount();
-        int percent = target > 0 ? (int) Math.min(100,
-                Math.max(0, totalSaved / target * 100)) : 0;
+        // overwrite the saved amount with the live Savings-transaction sum
+        User user = financeSystem.getCurrentUser();
+        double totalSaved = financeSystem.calculateSavingsTotal(
+                user == null ? "" : user.getUserId());   // prints DEBUG line
+
+        // explicitly set the actual JLabel inside the SAVINGS GOAL card
         goalCardLabel.setText("Target " + targetDate + " - RM "
                 + String.format("%.2f", totalSaved) + " of RM "
                 + String.format("%.2f", target));
+        int percent = target > 0 ? (int) Math.min(100,
+                Math.max(0, totalSaved / target * 100)) : 0;
         goalCardBar.setValue(percent);
         goalCardBar.setString(percent + "%"
                 + (percent >= 100 ? "  \u2713 REACHED" : ""));
+
+        // force the card to repaint right now
+        goalCardLabel.revalidate();
+        goalCardLabel.repaint();
     }
 
     // Dashboard budgets summary: each saved category + RM limit, below

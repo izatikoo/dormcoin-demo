@@ -372,19 +372,28 @@ public class FinanceSystem {
     // "Bank Savings" still match. Never reads a stored field - always
     // computed live from the Transaction[] array.
     public double getTotalSavedAmount() {
-        double saved = 0;
+        return calculateSavingsTotal(
+                currentUser == null ? "" : currentUser.getUserId());
+    }
+
+    // Sums Math.abs(amount) over the ENTIRE transactions array for the
+    // logged-in user where the category CONTAINS "Saving" (case-
+    // insensitive), so "Savings" and "\uD83C\uDFE6 Savings" both match.
+    // Prints a DEBUG line so the console shows the calculated total.
+    public double calculateSavingsTotal(String userId) {
+        double total = 0;
         Transaction[] all = getTransactions();
         int count = getTransactionCount();
-        if (currentUser == null) return 0;
-        String username = currentUser.getUsername();
+        String username = currentUser == null ? "" : currentUser.getUsername();
         for (int i = 0; i < count; i++) {
             if (!all[i].getUsername().equalsIgnoreCase(username)) continue;
             String cat = all[i].getCategory();
-            if (cat != null && cat.toLowerCase().contains("savings")) {
-                saved += Math.abs(all[i].getAmount());
+            if (cat != null && cat.toLowerCase().contains("saving")) {
+                total += Math.abs(all[i].getAmount());
             }
         }
-        return saved;
+        System.out.println("DEBUG Savings Total: " + total);
+        return total;
     }
 
     // returns the user's most recent goal month (last one added)

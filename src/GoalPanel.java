@@ -180,9 +180,6 @@ public class GoalPanel extends JPanel {
             top.add(Theme.mutedLabel("RM " + String.format("%.2f", totalSaved)
                     + " of RM " + String.format("%.2f", target)
                     + " (" + percent + "%)", 13));
-            top.add(Theme.mutedLabel("RM " + String.format("%.2f", totalSaved)
-                    + " of RM " + String.format("%.2f", target)
-                    + " (" + percent + "%)", 13));
             if (percent >= 100) {
                 top.add(statusBadge("REACHED", Theme.MINT));
             } else {
