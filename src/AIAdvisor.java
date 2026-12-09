@@ -63,6 +63,14 @@ public class AIAdvisor {
     // Asks the real AI. If it fails, returns simple rule-based advice instead.
     public String getAdvice(Transaction[] t, int count, double balance,
                             double goal, int daysLeft, double monthlySaving) {
+        return getAdvice(t, count, balance, goal, daysLeft, monthlySaving, 0, "");
+    }
+
+    // Full version: also knows how much the user saved via "Savings"
+    // transactions and the goal's target date (dd/MM/yyyy).
+    public String getAdvice(Transaction[] t, int count, double balance,
+                            double goal, int daysLeft, double monthlySaving,
+                            double savedTowardGoal, String targetDate) {
         String top = topCategory(t, count);
         double daily = dailyLimit(balance, goal, daysLeft);
         String[] unusual = findUnusualExpenses(t, count);
@@ -97,7 +105,8 @@ public class AIAdvisor {
                 // fall through to offline advice below
             }
         }
-        return offlineAdvice(t, count, balance, goal, daysLeft, top, daily, monthlySaving);
+        return offlineAdvice(t, count, balance, goal, daysLeft, top, daily,
+                monthlySaving, savedTowardGoal, targetDate);
     }
 
     // Smart offline student advisor: analyzes the actual transactions
@@ -106,7 +115,8 @@ public class AIAdvisor {
     // advice - no internet or config needed.
     private String offlineAdvice(Transaction[] t, int count, double balance,
                                  double goal, int daysLeft, String top,
-                                 double daily, double monthlySaving) {
+                                 double daily, double monthlySaving,
+                                 double savedTowardGoal, String targetDate) {
         StringBuilder s = new StringBuilder();
         s.append("DORMCOIN ADVISOR\n");
         s.append("----------------\n\n");
@@ -192,7 +202,44 @@ public class AIAdvisor {
             s.append("typically cut 15% of impulse spending.\n");
         }
 
-        // 5. unusual expenses warning
+        // 5. SAVINGS GOAL PROGRESS section
+        s.append("\nSAVINGS GOAL PROGRESS\n");
+        if (goal > 0) {
+            double saved = Math.max(0, savedTowardGoal);
+            double remaining = Math.max(0, goal - saved);
+            int pct = (int) Math.min(100, saved / goal * 100);
+            s.append("  Saved: RM ").append(String.format("%.2f", saved));
+            s.append(" of RM ").append(String.format("%.2f", goal));
+            s.append(" (").append(pct).append("%)\n");
+            if (targetDate != null && !targetDate.isEmpty()) {
+                s.append("  Target date: ").append(targetDate).append("\n");
+            }
+            if (pct >= 100) {
+                s.append("  Great news - you reached 100% of your goal! ");
+                s.append("Consider setting a bigger one.\n");
+            } else if (saved > 0) {
+                s.append("  You still need RM ").append(String.format("%.2f", remaining));
+                s.append(".\n");
+                // days until target date
+                long daysToDate = daysUntil(targetDate);
+                if (daysToDate > 0) {
+                    double perDay = remaining / daysToDate;
+                    s.append("  To hit ").append(targetDate).append(" on time, save about RM ");
+                    s.append(String.format("%.2f", perDay)).append(" per day (RM ");
+                    s.append(String.format("%.2f", perDay * 30)).append(" per month).\n");
+                }
+                s.append("  Good start - keep logging your Savings deposits so this ");
+                s.append("card grows every time you add money.\n");
+            } else {
+                s.append("  You have not saved toward this goal yet. Log a ");
+                s.append("Savings transaction to start - every RM counts!\n");
+            }
+        } else {
+            s.append("  No savings goal set - open Goals to pick a target ");
+            s.append("amount and date, then log Savings transactions to track it.\n");
+        }
+
+        // 6. unusual expenses warning
         String[] unusual = findUnusualExpenses(t, count);
         if (unusual.length > 0) {
             s.append("\nWatch out: unusually large expense(s) detected - ");
@@ -203,6 +250,19 @@ public class AIAdvisor {
             s.append(".\n");
         }
         return s.toString();
+    }
+
+    // days from today until a dd/MM/yyyy target date (-1 if unparseable)
+    private long daysUntil(String ddMMyyyy) {
+        try {
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM/yyyy");
+            fmt.setLenient(false);
+            java.util.Date target = fmt.parse(ddMMyyyy);
+            long diff = target.getTime() - System.currentTimeMillis();
+            return diff / (1000L * 60 * 60 * 24);
+        } catch (java.text.ParseException e) {
+            return -1;
+        }
     }
 
     private String ruleAdvice(String top, double daily, double goal,

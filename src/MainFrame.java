@@ -294,10 +294,15 @@ public class MainFrame extends JFrame {
             return;
         }
         double target = financeSystem.getGoalTarget(targetDate);
-        double saved = 0;
-        Transaction[] all = financeSystem.getTransactions();
-        for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
-            saved += all[i].getSignedAmount();
+        // saved = money logged under the Savings category; falls back to
+        // the plain balance if the user has no Savings transactions yet
+        double saved = financeSystem.totalSavings();
+        if (saved == 0) {
+            Transaction[] all = financeSystem.getTransactions();
+            for (int i = 0; i < financeSystem.getTransactionCount(); i++) {
+                saved += all[i].getSignedAmount();
+            }
+            if (saved < 0) saved = 0;
         }
         int percent = target > 0 ? (int) Math.min(100,
                 Math.max(0, saved / target * 100)) : 0;

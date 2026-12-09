@@ -36,10 +36,10 @@ public class TransactionPanel extends JPanel {
 
     // income and expense have different category lists
     private static final String[] INCOME_CATEGORIES = {
-        "Allowance", "Bonus", "Side Income", "Other"};
+        "Allowance", "Bonus", "Side Income", "Savings", "Other"};
     private static final String[] EXPENSE_CATEGORIES = {
         "Food & Drinks", "Transport", "Books & Study", "Rent & Dorm",
-        "Shopping", "Entertainment", "Other"};
+        "Shopping", "Entertainment", "Savings", "Other"};
     private DateChooser dateChooser;                       // calendar popup picker
     private JTextField amountField = new JTextField(10);
     private JTextField noteField = new JTextField(24);

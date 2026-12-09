@@ -274,7 +274,9 @@ public class FinanceSystem {
             monthlySaving += mine[i].getSignedAmount();
         }
         if (monthlySaving < 0) monthlySaving = 0;
-        return advisor.getAdvice(mine, mineCount, balance, goal, 30, monthlySaving);
+        double savedTowardGoal = totalSavings();
+        return advisor.getAdvice(mine, mineCount, balance, goal, 30,
+                monthlySaving, savedTowardGoal, goalDate());
     }
 
     // Lets a launcher wire the shared FileManager (for MainFrame + getAdvice).
@@ -353,6 +355,29 @@ public class FinanceSystem {
             }
         }
         return 0;
+    }
+
+    // the active goal's full target date (dd/MM/yyyy), or ""
+    private String goalDate() {
+        String m = getGoalMonth();
+        return m;   // stored as dd/MM/yyyy since the goal-date update
+    }
+
+    // total amount the user has put into "Savings" category transactions
+    public double totalSavings() {
+        double saved = 0;
+        Transaction[] all = getTransactions();
+        int count = getTransactionCount();
+        String username = currentUser.getUsername();
+        for (int i = 0; i < count; i++) {
+            if (all[i].getUsername().equalsIgnoreCase(username)
+                    && all[i].getCategory().equalsIgnoreCase("Savings")) {
+                saved += all[i].getAmount();  // both +savings and -withdrawals? 
+                // withdrawals would be negative expense; here Expenses in
+                // Savings count as deposits into the goal, amounts are positive
+            }
+        }
+        return saved;
     }
 
     // returns the user's most recent goal month (last one added)

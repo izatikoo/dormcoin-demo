@@ -187,14 +187,19 @@ public class DateChooser extends JPanel {
             boolean isSelected = selected != null
                     && sameDay(cursor, selected);
 
-            JButton b = dayButton(String.valueOf(day));
+            final int selectedDay = day;   // capture THIS day for the lambda
+            JButton b = dayButton(String.valueOf(selectedDay));
             if (isToday || isSelected) {
                 b.setBackground(Theme.SKY);
                 b.setForeground(Color.WHITE);
                 b.setOpaque(true);
             }
             b.addActionListener(e -> {
-                selected = cursor.getTime();
+                // set the exact day clicked (no shared cursor mutation)
+                Calendar picked = Calendar.getInstance();
+                picked.setTime(current.getTime());
+                picked.set(Calendar.DAY_OF_MONTH, selectedDay);
+                selected = picked.getTime();
                 commit(false);
             });
             area.add(b);
