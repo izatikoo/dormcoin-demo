@@ -253,7 +253,7 @@ public class FileManager {
     }
 
     // plain-array add with counter (doubles the array when full)
-    private void addTransaction(Transaction t) {
+    public void addTransaction(Transaction t) {
         if (transactionCount == transactions.length) {
             Transaction[] bigger = new Transaction[transactions.length * 2];
             for (int i = 0; i < transactionCount; i++) {
@@ -263,6 +263,24 @@ public class FileManager {
         }
         transactions[transactionCount] = t;
         transactionCount++;
+    }
+
+    // Adds one transaction to the in-memory array AND saves the whole file,
+    // so panels can call this one method after creating an Income/Expense.
+    public void addAndSaveTransaction(Transaction t) throws IOException {
+        addTransaction(t);
+        saveTransactions(transactions, transactionCount);
+    }
+
+    // Suggests the next free id: one more than the biggest id in the array.
+    public int nextTransactionId() {
+        int max = 0;
+        for (int i = 0; i < transactionCount; i++) {
+            if (transactions[i].getId() > max) {
+                max = transactions[i].getId();
+            }
+        }
+        return max + 1;
     }
 
     // ================================================================

@@ -40,6 +40,7 @@ public class MainFrame extends JFrame {
     private FileManager fileManager;
 
     // panels made by the other members; created lazily if not injected
+    private TransactionPanel transactionPanel;
     private BudgetPanel budgetPanel;
     private GoalPanel goalPanel;
     private AdvisorPanel advisorPanel;
@@ -164,8 +165,15 @@ public class MainFrame extends JFrame {
         advisorBtn.addActionListener(e -> openPanel("Advisor"));
         logoutBtn.addActionListener(e -> doLogout());
 
+        // ----- bottom: live transaction panel (add form + list) -----
+        transactionPanel = new TransactionPanel(financeSystem, fileManager);
+        javax.swing.JScrollPane txScroll = new javax.swing.JScrollPane(transactionPanel);
+        txScroll.setBorder(null);
+        txScroll.setPreferredSize(new java.awt.Dimension(560, 300));
+
         setLayout(new BorderLayout());
         add(canvas, BorderLayout.CENTER);
+        add(txScroll, BorderLayout.SOUTH);
         canvas.add(navPill, BorderLayout.NORTH);
         canvas.add(center, BorderLayout.CENTER);
     }
@@ -266,10 +274,11 @@ public class MainFrame extends JFrame {
         try {
             switch (which) {
                 case "Transactions":
-                    // TransactionPanel is still being built by a teammate.
-                    // For now, show the transaction list in a simple text view
-                    // using the polymorphic describe() method.
-                    showTransactionsSimple();
+                    // TransactionPanel is embedded at the bottom of this
+                    // window; scrolling to it keeps the button meaningful.
+                    if (transactionPanel != null) {
+                        transactionPanel.refreshList();
+                    }
                     break;
 
                 case "Budgets":
@@ -299,40 +308,6 @@ public class MainFrame extends JFrame {
                     "Could not open " + which + ": " + e.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    // Simple placeholder transaction list until TransactionPanel is ready.
-    // Uses describe() polymorphically on Income and Expense objects.
-    // Rendered as a white 20px-radius dense-data surface (readable rows).
-    private void showTransactionsSimple() {
-        javax.swing.JTextArea area = new javax.swing.JTextArea(15, 45);
-        area.setEditable(false);
-        area.setFont(Theme.font(14));
-        area.setBackground(Theme.WHITE);
-        area.setForeground(Theme.INK);
-        area.setLineWrap(false);
-
-        Transaction[] all = fileManager.getTransactions();
-        int count = fileManager.getTransactionCount();
-        String username = financeSystem.getCurrentUser().getUsername();
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < count; i++) {
-            if (all[i].getUsername().equalsIgnoreCase(username)) {
-                sb.append(all[i].describe()).append("\n");
-            }
-        }
-        if (sb.length() == 0) {
-            sb.append("No transactions yet.");
-        }
-        area.setText(sb.toString());
-
-        JPanel holder = Theme.surface(Theme.WHITE, Theme.RADIUS_SMALL, true);
-        holder.setLayout(new BorderLayout());
-        holder.setBorder(BorderFactory.createEmptyBorder(21, 21, 21, 21));
-        holder.add(new javax.swing.JScrollPane(area), BorderLayout.CENTER);
-
-        JOptionPane.showMessageDialog(this, holder,
-                "My Transactions", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void showPanel(javax.swing.JComponent panel, String title) {
