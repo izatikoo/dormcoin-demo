@@ -1,5 +1,0 @@
-INCOME,1,123,2026-12-09,4.0,Food & Drinks,
-EXPENSE,2,123,2026-12-09,4.0,Food & Drinks,
-EXPENSE,3,123,2026-12-09,45.0,Rent & Dorm,
-EXPENSE,4,123,2026-12-09,24.0,Entertainment,
-INCOME,5,123,2026-12-09,222.0,Allowance / Salary,
