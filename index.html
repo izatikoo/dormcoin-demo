@@ -8,9 +8,10 @@
 <body style="margin:0; background:#FAF7F0;">
   <script>
     (async function () {
-      await cheerpjInit();
+      await cheerpjInit({ version: 17 });
       cheerpjCreateDisplay(1200, 800);
-      await cheerpjRunJar("/app/DormCoin.jar");
+      await cheerpjRunJar("/app/dormcoin-demo/DormCoin.jar");
+
     })();
   </script>
 </body>
